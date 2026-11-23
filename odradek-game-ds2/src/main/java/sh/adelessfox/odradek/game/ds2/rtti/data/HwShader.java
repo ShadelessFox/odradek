@@ -2,7 +2,7 @@ package sh.adelessfox.odradek.game.ds2.rtti.data;
 
 import sh.adelessfox.odradek.game.ds2.rtti.DS2;
 import wtf.reversed.toolbox.collect.Bytes;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 import java.util.List;
@@ -20,14 +20,14 @@ public record HwShader(
         programs = List.copyOf(programs);
     }
 
-    public static HwShader read(BinarySource source) throws IOException {
-        var unk00 = source.readInt();
-        var unk04 = source.readInt();
-        var programTypeMask = DS2.EProgramTypeMask.valueOf(source.readInt());
-        var unk0C = source.readInt();
-        var unk10 = source.readInt();
-        var programs = source.readObjects(source.readInt(), HwShaderProgram::read);
-        var rootSignature = source.readBytes(source.readInt());
+    public static HwShader read(BinaryReader reader) throws IOException {
+        var unk00 = reader.readInt();
+        var unk04 = reader.readInt();
+        var programTypeMask = DS2.EProgramTypeMask.valueOf(reader.readInt());
+        var unk0C = reader.readInt();
+        var unk10 = reader.readInt();
+        var programs = reader.readObjects(reader.readInt(), HwShaderProgram::read);
+        var rootSignature = reader.readBytes(reader.readInt());
 
         return new HwShader(
             unk00,

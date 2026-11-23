@@ -1,6 +1,6 @@
 package sh.adelessfox.odradek.game.ds2.middleware.jolt.physics.collision.shape;
 
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 
@@ -9,10 +9,10 @@ public class CapsuleShape extends ConvexShape {
     public float halfHeightOfCylinder;
 
     @Override
-    public void restoreBinaryState(BinarySource source) throws IOException {
-        super.restoreBinaryState(source);
+    public void restoreBinaryState(BinaryReader reader) throws IOException {
+        super.restoreBinaryState(reader);
 
-        radius = source.readFloat();
-        halfHeightOfCylinder = source.readFloat();
+        radius = reader.readFloat();
+        halfHeightOfCylinder = reader.readFloat();
     }
 }

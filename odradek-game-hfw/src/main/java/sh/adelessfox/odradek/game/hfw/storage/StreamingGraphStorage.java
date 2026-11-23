@@ -4,9 +4,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import sh.adelessfox.odradek.game.decima.DecimaGame;
 import sh.adelessfox.odradek.game.hfw.rtti.HFW;
-import sh.adelessfox.odradek.io.DirectStorageSource;
+import sh.adelessfox.odradek.io.DirectStorageReader;
 import wtf.reversed.toolbox.collect.Bytes;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.Closeable;
 import java.io.IOException;
@@ -21,7 +21,7 @@ public final class StreamingGraphStorage implements Closeable {
     private static final Logger log = LoggerFactory.getLogger(StreamingGraphStorage.class);
     private static final Pattern PACKAGE_NAME = Pattern.compile("^package\\.(?<channel>\\d+)\\.(?<index>\\d+)\\.core");
 
-    private final Map<String, BinarySource> files = new HashMap<>();
+    private final Map<String, BinaryReader> files = new HashMap<>();
     private final DecimaGame game;
 
     public StreamingGraphStorage(DecimaGame game) {
@@ -62,12 +62,12 @@ public final class StreamingGraphStorage implements Closeable {
             return;
         }
 
-        BinarySource source;
+        BinaryReader reader;
 
         try {
-            source = DirectStorageSource.open(path);
+            reader = DirectStorageReader.open(path);
         } catch (IOException e) {
-            source = BinarySource.open(path);
+            reader = BinaryReader.open(path);
         }
 
         var matcher = PACKAGE_NAME.matcher(file);
@@ -79,37 +79,37 @@ public final class StreamingGraphStorage implements Closeable {
         }
 
         synchronized (files) {
-            files.put(file, source);
+            files.put(file, reader);
         }
     }
 
     public Bytes read(String file, long offset, long length) throws IOException {
-        var source = resolve(file);
+        var reader = resolve(file);
         var buffer = Bytes.allocate(Math.toIntExact(length));
 
         if (length == 0) {
             return buffer;
         }
 
-        synchronized (source) {
-            source.position(offset);
-            source.readBytes(buffer);
+        synchronized (reader) {
+            reader.position(offset);
+            reader.readBytes(buffer);
         }
 
         return buffer;
     }
 
-    private BinarySource resolve(String file) {
-        BinarySource source = files.get(file);
-        if (source == null) {
+    private BinaryReader resolve(String file) {
+        BinaryReader reader = files.get(file);
+        if (reader == null) {
             throw new IllegalArgumentException("Can't resolve file: " + file);
         }
-        return source;
+        return reader;
     }
 
     @Override
     public void close() throws IOException {
-        for (BinarySource value : files.values()) {
+        for (BinaryReader value : files.values()) {
             value.close();
         }
         files.clear();

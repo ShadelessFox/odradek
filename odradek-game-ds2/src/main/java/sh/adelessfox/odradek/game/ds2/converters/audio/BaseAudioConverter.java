@@ -10,7 +10,7 @@ import sh.adelessfox.odradek.audio.container.wwise.WwiseFmtChunk;
 import sh.adelessfox.odradek.game.Converter;
 import sh.adelessfox.odradek.game.ds2.game.DS2Game;
 import wtf.reversed.toolbox.collect.Bytes;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -26,7 +26,7 @@ abstract class BaseAudioConverter<T> implements Converter<T, Audio, DS2Game> {
         RiffFile file;
 
         try {
-            file = RIFF_PARSER.parse(BinarySource.wrap(wem));
+            file = RIFF_PARSER.parse(BinaryReader.wrap(wem));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

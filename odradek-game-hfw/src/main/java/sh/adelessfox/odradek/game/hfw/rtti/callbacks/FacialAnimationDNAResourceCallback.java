@@ -4,18 +4,18 @@ import sh.adelessfox.odradek.game.hfw.middleware.riglogic.RigLogic;
 import sh.adelessfox.odradek.game.hfw.rtti.HFW;
 import sh.adelessfox.odradek.rtti.data.ExtraBinaryDataCallback;
 import sh.adelessfox.odradek.rtti.factory.TypeFactory;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 
 public class FacialAnimationDNAResourceCallback implements ExtraBinaryDataCallback<HFW.FacialAnimationDNAResource> {
     @Override
     public void deserialize(
-        BinarySource source,
+        BinaryReader reader,
         TypeFactory factory,
         HFW.FacialAnimationDNAResource object
     ) throws IOException {
         // FIXME: Not used now
-        RigLogic.read(source);
+        RigLogic.read(reader);
     }
 }

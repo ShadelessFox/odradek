@@ -3,7 +3,7 @@ package sh.adelessfox.odradek.game.ds2.middleware.jolt.physics.collision.shape;
 import sh.adelessfox.odradek.game.ds2.middleware.jolt.JoltUtils;
 import sh.adelessfox.odradek.game.ds2.middleware.jolt.physics.collision.PhysicsMaterial;
 import wtf.reversed.toolbox.collect.Bytes;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 
@@ -12,10 +12,10 @@ public class MeshShape extends Shape {
     public PhysicsMaterial[] materials;
 
     @Override
-    public void restoreBinaryState(BinarySource source) throws IOException {
-        super.restoreBinaryState(source);
+    public void restoreBinaryState(BinaryReader reader) throws IOException {
+        super.restoreBinaryState(reader);
 
-        tree = JoltUtils.readBytes(source);
+        tree = JoltUtils.readBytes(reader);
     }
 
     @Override

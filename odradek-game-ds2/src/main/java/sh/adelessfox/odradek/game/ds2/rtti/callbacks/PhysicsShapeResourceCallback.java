@@ -5,7 +5,7 @@ import sh.adelessfox.odradek.game.ds2.middleware.jolt.physics.collision.shape.Sh
 import sh.adelessfox.odradek.game.ds2.rtti.DS2;
 import sh.adelessfox.odradek.rtti.data.ExtraBinaryDataCallback;
 import sh.adelessfox.odradek.rtti.factory.TypeFactory;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -13,7 +13,7 @@ import java.util.List;
 
 public final class PhysicsShapeResourceCallback implements ExtraBinaryDataCallback<DS2.PhysicsShapeResource> {
     @Override
-    public void deserialize(BinarySource source, TypeFactory factory, DS2.PhysicsShapeResource object) throws IOException {
+    public void deserialize(BinaryReader reader, TypeFactory factory, DS2.PhysicsShapeResource object) throws IOException {
         var shapeMap = new ArrayList<Shape>();
         shapeMap.add(null);
 
@@ -22,20 +22,20 @@ public final class PhysicsShapeResourceCallback implements ExtraBinaryDataCallba
         materialMap.add(null);
 
         // NOTE: Deserialized and thrown away; to serialize back, must be stored somewhere
-        restoreFromBinaryState(source, shapeMap, materialMap);
+        restoreFromBinaryState(reader, shapeMap, materialMap);
     }
 
     private static Shape restoreFromBinaryState(
-        BinarySource source,
+        BinaryReader reader,
         List<Shape> shapeMap,
         List<PhysicsMaterial> materialMap
     ) throws IOException {
-        var shapeId = source.readInt();
+        var shapeId = reader.readInt();
         if (shapeId < shapeMap.size()) {
             return shapeMap.get(shapeId);
         }
 
-        var shape = Shape.sRestoreFromBinaryState(source);
+        var shape = Shape.sRestoreFromBinaryState(reader);
         for (int i = shapeMap.size(); i < shapeId; i++) {
             shapeMap.add(null);
         }
@@ -43,14 +43,14 @@ public final class PhysicsShapeResourceCallback implements ExtraBinaryDataCallba
         assert shapeId == shapeMap.size();
         shapeMap.add(shape);
 
-        var children = new Shape[source.readInt()];
+        var children = new Shape[reader.readInt()];
         for (int i = 0; i < children.length; i++) {
-            children[i] = restoreFromBinaryState(source, shapeMap, materialMap);
+            children[i] = restoreFromBinaryState(reader, shapeMap, materialMap);
         }
 
-        var materials = new PhysicsMaterial[source.readInt()];
+        var materials = new PhysicsMaterial[reader.readInt()];
         for (int i = 0; i < materials.length; i++) {
-            int materialId = source.readInt();
+            int materialId = reader.readInt();
             if (materialId == -1) {
                 continue;
             }

@@ -11,7 +11,7 @@ import sh.adelessfox.odradek.rtti.data.TypedObject;
 import sh.adelessfox.odradek.rtti.factory.TypeFactory;
 import wtf.reversed.toolbox.collect.Bytes;
 import wtf.reversed.toolbox.hash.HashCode;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -151,13 +151,13 @@ public final class StreamingGraphImpl implements StreamingGraph {
     ) throws IOException {
         log.debug("Reading type table");
 
-        var source = BinarySource.wrap(graph.typeTableData());
+        var reader = BinaryReader.wrap(graph.typeTableData());
 
-        var compression = source.readInt();
-        var stride = source.readInt();
-        var count = source.readInt();
-        var count2 = source.readInt();
-        var unk10 = source.readInt();
+        var compression = reader.readInt();
+        var stride = reader.readInt();
+        var count = reader.readInt();
+        var count2 = reader.readInt();
+        var unk10 = reader.readInt();
 
         if (compression != 0) {
             throw new IOException("Unsupported compression: " + compression);
@@ -175,7 +175,7 @@ public final class StreamingGraphImpl implements StreamingGraph {
         var types = new ArrayList<ClassTypeInfo>(count);
 
         for (int i = 0; i < count; i++) {
-            var index = source.readUnsignedShort();
+            var index = reader.readUnsignedShort();
             var hash = graph.typeHashes().get(index);
             var type = factory.get(DS2TypeId.of(hash));
             types.add(type.asClass());

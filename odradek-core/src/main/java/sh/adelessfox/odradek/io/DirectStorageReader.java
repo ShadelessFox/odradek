@@ -2,30 +2,30 @@ package sh.adelessfox.odradek.io;
 
 import wtf.reversed.toolbox.collect.Bytes;
 import wtf.reversed.toolbox.compress.Decompressor;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 
 /**
- * A source for DirectStorage archives.
+ * A reader for DirectStorage archives.
  *
  * @see <a href="https://github.com/ShadelessFox/decima/wiki/Archives#directstorage-archive">DirectStorage archive format</a>
  */
-public final class DirectStorageSource extends ChunkedBinarySource<DirectStorageSource.Chunk> {
-    private DirectStorageSource(BinarySource source, List<Chunk> chunks) {
-        super(source, chunks);
+public final class DirectStorageReader extends ChunkedBinaryReader<DirectStorageReader.Chunk> {
+    private DirectStorageReader(BinaryReader reader, List<Chunk> chunks) {
+        super(reader, chunks);
     }
 
-    public static BinarySource open(Path path) throws IOException {
-        var source = BinarySource.open(path);
+    public static BinaryReader open(Path path) throws IOException {
+        var reader = BinaryReader.open(path);
         try {
-            var header = Header.read(source);
-            var chunks = source.readObjects(header.chunkCount(), Chunk::read);
-            return new DirectStorageSource(source, chunks);
+            var header = Header.read(reader);
+            var chunks = reader.readObjects(header.chunkCount(), Chunk::read);
+            return new DirectStorageReader(reader, chunks);
         } catch (IOException e) {
-            source.close(); // don't want to leak the file handle if we fail to read the header
+            reader.close(); // don't want to leak the file handle if we fail to read the header
             throw e;
         }
     }
@@ -50,14 +50,14 @@ public final class DirectStorageSource extends ChunkedBinarySource<DirectStorage
     ) {
         static final int MAGIC = 'D' | 'S' << 8 | 'A' << 16 | 'R' << 24;
 
-        static Header read(BinarySource source) throws IOException {
-            var magic = source.readInt();
-            var versionMajor = source.readShort();
-            var versionMinor = source.readShort();
-            var chunkCount = source.readInt();
-            var firstChunkOffset = source.readInt();
-            var totalSize = source.readLong();
-            source.skip(8); // padding
+        static Header read(BinaryReader reader) throws IOException {
+            var magic = reader.readInt();
+            var versionMajor = reader.readShort();
+            var versionMinor = reader.readShort();
+            var chunkCount = reader.readInt();
+            var firstChunkOffset = reader.readInt();
+            var totalSize = reader.readLong();
+            reader.skip(8); // padding
 
             if (magic != MAGIC) {
                 throw new IOException("Invalid archive magic: %08x".formatted(magic));
@@ -77,14 +77,14 @@ public final class DirectStorageSource extends ChunkedBinarySource<DirectStorage
         int size,
         int compressedSize,
         byte type
-    ) implements ChunkedBinarySource.Chunk {
-        static Chunk read(BinarySource source) throws IOException {
-            var offset = source.readLong();
-            var compressedOffset = source.readLong();
-            var size = source.readInt();
-            var compressedSize = source.readInt();
-            var type = source.readByte();
-            source.skip(7); // padding
+    ) implements ChunkedBinaryReader.Chunk {
+        static Chunk read(BinaryReader reader) throws IOException {
+            var offset = reader.readLong();
+            var compressedOffset = reader.readLong();
+            var size = reader.readInt();
+            var compressedSize = reader.readInt();
+            var type = reader.readByte();
+            reader.skip(7); // padding
 
             return new Chunk(offset, compressedOffset, size, compressedSize, type);
         }

@@ -2,7 +2,7 @@ package sh.adelessfox.odradek.game.hfw.middleware.riglogic.conditionaltable;
 
 import wtf.reversed.toolbox.collect.Floats;
 import wtf.reversed.toolbox.collect.Shorts;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 
@@ -16,16 +16,16 @@ public record ConditionalTable(
     short inputCount,
     short outputCount
 ) {
-    public static ConditionalTable read(BinarySource source) throws IOException {
+    public static ConditionalTable read(BinaryReader reader) throws IOException {
         return new ConditionalTable(
-            source.readShorts(source.readInt()),
-            source.readShorts(source.readInt()),
-            source.readFloats(source.readInt()),
-            source.readFloats(source.readInt()),
-            source.readFloats(source.readInt()),
-            source.readFloats(source.readInt()),
-            source.readShort(),
-            source.readShort()
+            reader.readShorts(reader.readInt()),
+            reader.readShorts(reader.readInt()),
+            reader.readFloats(reader.readInt()),
+            reader.readFloats(reader.readInt()),
+            reader.readFloats(reader.readInt()),
+            reader.readFloats(reader.readInt()),
+            reader.readShort(),
+            reader.readShort()
         );
     }
 }

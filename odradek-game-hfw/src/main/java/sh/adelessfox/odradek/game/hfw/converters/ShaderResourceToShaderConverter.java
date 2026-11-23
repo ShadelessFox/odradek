@@ -9,7 +9,7 @@ import sh.adelessfox.odradek.graphics.Program;
 import sh.adelessfox.odradek.graphics.ProgramFormat;
 import sh.adelessfox.odradek.graphics.ProgramType;
 import sh.adelessfox.odradek.graphics.Shader;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -21,7 +21,7 @@ public class ShaderResourceToShaderConverter implements Converter<HFW.ShaderReso
         HwShader shader;
 
         try {
-            shader = HwShader.read(BinarySource.wrap(object.data()));
+            shader = HwShader.read(BinaryReader.wrap(object.data()));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

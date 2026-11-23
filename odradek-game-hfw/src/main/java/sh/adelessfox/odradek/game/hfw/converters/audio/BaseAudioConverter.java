@@ -11,7 +11,7 @@ import sh.adelessfox.odradek.audio.container.wave.WaveDataChunk;
 import sh.adelessfox.odradek.game.Converter;
 import sh.adelessfox.odradek.game.hfw.game.HFWGame;
 import wtf.reversed.toolbox.collect.Bytes;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -45,7 +45,7 @@ abstract class BaseAudioConverter<T> implements Converter<T, Audio, HFWGame> {
         RiffFile file;
 
         try {
-            file = RIFF_PARSER.parse(BinarySource.wrap(stream));
+            file = RIFF_PARSER.parse(BinaryReader.wrap(stream));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

@@ -4,14 +4,14 @@ import sh.adelessfox.odradek.game.hfw.middleware.jolt.physics.ragdoll.RagdollSet
 import sh.adelessfox.odradek.game.hfw.rtti.HFW;
 import sh.adelessfox.odradek.rtti.data.ExtraBinaryDataCallback;
 import sh.adelessfox.odradek.rtti.factory.TypeFactory;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 
 public class PhysicsRagdollResourceCallback implements ExtraBinaryDataCallback<HFW.PhysicsRagdollResource> {
     @Override
-    public void deserialize(BinarySource source, TypeFactory factory, HFW.PhysicsRagdollResource object) throws IOException {
+    public void deserialize(BinaryReader reader, TypeFactory factory, HFW.PhysicsRagdollResource object) throws IOException {
         // NOTE: Deserialized and thrown away; to serialize back, must be stored somewhere
-        RagdollSettings.sRestoreFromBinaryState(source);
+        RagdollSettings.sRestoreFromBinaryState(reader);
     }
 }

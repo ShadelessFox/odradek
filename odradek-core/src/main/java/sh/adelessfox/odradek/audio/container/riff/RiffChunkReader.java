@@ -1,10 +1,10 @@
 package sh.adelessfox.odradek.audio.container.riff;
 
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 
 @FunctionalInterface
 public interface RiffChunkReader<T extends RiffChunk> {
-    T read(BinarySource source, int size) throws IOException;
+    T read(BinaryReader reader, int size) throws IOException;
 }

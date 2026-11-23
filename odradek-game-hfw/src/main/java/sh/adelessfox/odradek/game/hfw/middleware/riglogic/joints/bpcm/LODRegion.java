@@ -1,15 +1,15 @@
 package sh.adelessfox.odradek.game.hfw.middleware.riglogic.joints.bpcm;
 
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 
 record LODRegion(int size, int sizeAlignedToLastFullBlock, int sizeAlignedToSecondLastFullBlock) {
-    public static LODRegion read(BinarySource source) throws IOException {
+    public static LODRegion read(BinaryReader reader) throws IOException {
         return new LODRegion(
-            source.readInt(),
-            source.readInt(),
-            source.readInt()
+            reader.readInt(),
+            reader.readInt(),
+            reader.readInt()
         );
     }
 }

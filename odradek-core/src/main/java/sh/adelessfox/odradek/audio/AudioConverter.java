@@ -6,7 +6,7 @@ import sh.adelessfox.odradek.audio.container.riff.RiffParser;
 import sh.adelessfox.odradek.audio.container.wave.WaveDataChunk;
 import sh.adelessfox.odradek.audio.container.wave.WaveFmtChunk;
 import wtf.reversed.toolbox.collect.Bytes;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 import wtf.reversed.toolbox.io.BinaryWriter;
 
 import java.io.IOException;
@@ -143,7 +143,7 @@ final class AudioConverter {
         var riff = new RiffParser()
             .reader(WaveFmtChunk.ID, WaveFmtChunk.reader())
             .reader(WaveDataChunk.ID, WaveDataChunk.reader())
-            .parse(BinarySource.wrap(wav));
+            .parse(BinaryReader.wrap(wav));
 
         var fmt = riff.get(WaveFmtChunk.ID).orElseThrow(() -> new IllegalStateException("Missing fmt chunk"));
         var data = riff.get(WaveDataChunk.ID).orElseThrow(() -> new IllegalStateException("Missing data chunk"));

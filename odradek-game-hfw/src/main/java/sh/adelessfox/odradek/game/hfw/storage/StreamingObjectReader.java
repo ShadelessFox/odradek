@@ -13,7 +13,7 @@ import sh.adelessfox.odradek.rtti.data.TypedObject;
 import sh.adelessfox.odradek.rtti.factory.TypeFactory;
 import sh.adelessfox.odradek.util.LruWeakCache;
 import wtf.reversed.toolbox.collect.Bytes;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 import wtf.reversed.toolbox.io.BoolFormat;
 
 import java.io.IOException;
@@ -118,8 +118,8 @@ public final class StreamingObjectReader extends HFWTypeReader {
 
         int index = 0;
         for (StreamingGraph.Span span : group.spans()) {
-            var source = BinarySource.wrap(readSpan(span));
-            while (source.remaining() > 0) {
+            var reader = BinaryReader.wrap(readSpan(span));
+            while (reader.remaining() > 0) {
                 var object = objects.get(index++);
 
                 if (log.isDebugEnabled()) {
@@ -128,11 +128,11 @@ public final class StreamingObjectReader extends HFWTypeReader {
                         indent(),
                         Colors.yellow(object.getType()),
                         Colors.yellow(getSpanFile(span)),
-                        Colors.blue(span.offset() + source.position())
+                        Colors.blue(span.offset() + reader.position())
                     );
                 }
 
-                fillCompound(object.getType(), source, factory, object);
+                fillCompound(object.getType(), reader, factory, object);
             }
         }
 
@@ -140,8 +140,8 @@ public final class StreamingObjectReader extends HFWTypeReader {
     }
 
     @Override
-    protected void fillCompound(ClassTypeInfo info, BinarySource source, TypeFactory factory, Object target) throws IOException {
-        super.fillCompound(info, source, factory, target);
+    protected void fillCompound(ClassTypeInfo info, BinaryReader reader, TypeFactory factory, Object target) throws IOException {
+        super.fillCompound(info, reader, factory, target);
 
         if (target instanceof HFW.StreamingDataSource dataSource) {
             resolveStreamingDataSource(dataSource);
@@ -149,11 +149,11 @@ public final class StreamingObjectReader extends HFWTypeReader {
     }
 
     @Override
-    protected Object readPointer(PointerTypeInfo info, BinarySource source, TypeFactory factory) throws IOException {
-        if (!source.readBool(BoolFormat.BYTE)) {
+    protected Object readPointer(PointerTypeInfo info, BinaryReader reader, TypeFactory factory) throws IOException {
+        if (!reader.readBool(BoolFormat.BYTE)) {
             return null;
         } else if (info.pointerType().equals("UUIDRef")) {
-            return new UUIDRef<>((HFW.GGUUID) readCompound(factory.get("GGUUID").asClass(), source, factory));
+            return new UUIDRef<>((HFW.GGUUID) readCompound(factory.get("GGUUID").asClass(), reader, factory));
         } else {
             return resolveLink(info);
         }

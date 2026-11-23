@@ -13,7 +13,7 @@ import sh.adelessfox.odradek.rtti.util.TypePath;
 import wtf.reversed.toolbox.collect.Bytes;
 import wtf.reversed.toolbox.collect.Ints;
 import wtf.reversed.toolbox.hash.HashCode;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 import wtf.reversed.toolbox.io.BinaryWriter;
 import wtf.reversed.toolbox.io.BytesBinaryWriter;
 
@@ -35,38 +35,38 @@ public final class LinkDatabase implements Closeable {
     private static final int FILE_VERSION = 1;
 
     private final DecimaGame game;
-    private final BinarySource source;
+    private final BinaryReader reader;
     private final Ints offsets;
 
-    private LinkDatabase(DecimaGame game, BinarySource source, Ints offsets) {
+    private LinkDatabase(DecimaGame game, BinaryReader reader, Ints offsets) {
         this.game = game;
-        this.source = source;
+        this.reader = reader;
         this.offsets = offsets;
     }
 
     public static LinkDatabase open(DecimaGame game, Path path) throws IOException {
-        var source = BinarySource.open(path);
+        var reader = BinaryReader.open(path);
         try {
-            int magic = source.readInt();
+            int magic = reader.readInt();
             if (magic != FILE_MAGIC) {
                 throw new IllegalArgumentException("Invalid database file magic");
             }
 
-            int version = source.readInt();
+            int version = reader.readInt();
             if (version != FILE_VERSION) {
                 throw new IllegalArgumentException("Unsupported database file version");
             }
 
-            long checksum = source.readLong();
+            long checksum = reader.readLong();
             if (checksum != computeHash(game).asLong()) {
                 throw new IllegalArgumentException("Link table checksum mismatch");
             }
 
             int count = game.streamingGraph().types().size();
-            var offsets = source.readInts(count);
-            return new LinkDatabase(game, source, offsets);
+            var offsets = reader.readInts(count);
+            return new LinkDatabase(game, reader, offsets);
         } catch (Exception e) {
-            source.close();
+            reader.close();
             throw e;
         }
     }
@@ -130,10 +130,10 @@ public final class LinkDatabase implements Closeable {
         var group = graph.group(target.groupId());
         int index = group.typeStart() + target.objectIndex();
 
-        synchronized (source) {
-            return source
+        synchronized (reader) {
+            return reader
                 .position(offsets.get(index))
-                .readObjects(readVarInt(source), r -> readLink(graph, r));
+                .readObjects(readVarInt(reader), r -> readLink(graph, r));
         }
     }
 
@@ -144,7 +144,7 @@ public final class LinkDatabase implements Closeable {
     }
 
     public void close() throws IOException {
-        source.close();
+        reader.close();
     }
 
     private static GroupInfo visitGroup(StreamingGraph.Group group, DecimaGame game) throws IOException {
@@ -180,11 +180,11 @@ public final class LinkDatabase implements Closeable {
         return new ObjectInfo(links);
     }
 
-    private static Link readLink(StreamingGraph graph, BinarySource source) throws IOException {
-        int groupId = readVarInt(source);
-        int objectIndex = readVarInt(source);
+    private static Link readLink(StreamingGraph graph, BinaryReader reader) throws IOException {
+        int groupId = readVarInt(reader);
+        int objectIndex = readVarInt(reader);
         var objectType = graph.group(groupId).types().get(objectIndex);
-        var path = readPath(objectType, source);
+        var path = readPath(objectType, reader);
         return new Link(groupId, objectIndex, path);
     }
 
@@ -195,12 +195,12 @@ public final class LinkDatabase implements Closeable {
         writer.writeBytes(link.path());
     }
 
-    private static TypePath readPath(ClassTypeInfo root, BinarySource source) throws IOException {
+    private static TypePath readPath(ClassTypeInfo root, BinaryReader reader) throws IOException {
         var elements = new ArrayList<TypePath.Element>();
         var parent = (TypeInfo) root;
 
-        for (long end = readVarInt(source) + source.position(); source.position() < end; ) {
-            int element = readVarInt(source);
+        for (long end = readVarInt(reader) + reader.position(); reader.position() < end; ) {
+            int element = readVarInt(reader);
             int index = element >>> 1;
             if ((element & 1) == 0) {
                 var type = parent.asClass();
@@ -230,11 +230,11 @@ public final class LinkDatabase implements Closeable {
         }
     }
 
-    private static int readVarInt(BinarySource source) throws IOException {
+    private static int readVarInt(BinaryReader reader) throws IOException {
         int len = 0;
         int out = 0;
         while (true) {
-            int tmp = source.readByte();
+            int tmp = reader.readByte();
             out |= (tmp & 0x7F) << len;
             if ((tmp & 0x80) == 0) {
                 break;

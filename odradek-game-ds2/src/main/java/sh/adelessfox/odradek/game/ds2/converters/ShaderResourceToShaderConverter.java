@@ -9,7 +9,7 @@ import sh.adelessfox.odradek.graphics.Program;
 import sh.adelessfox.odradek.graphics.ProgramFormat;
 import sh.adelessfox.odradek.graphics.ProgramType;
 import sh.adelessfox.odradek.graphics.Shader;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -22,7 +22,7 @@ public final class ShaderResourceToShaderConverter implements Converter<DS2.Shad
 
         try {
             var data = game.readDataSource(object.streamingDataSource());
-            shader = HwShader.read(BinarySource.wrap(data));
+            shader = HwShader.read(BinaryReader.wrap(data));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

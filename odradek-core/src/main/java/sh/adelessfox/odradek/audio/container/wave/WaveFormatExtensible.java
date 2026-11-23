@@ -1,7 +1,7 @@
 package sh.adelessfox.odradek.audio.container.wave;
 
 import wtf.reversed.toolbox.collect.Bytes;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 
@@ -11,11 +11,11 @@ public class WaveFormatExtensible {
     private final int channelMask;
     private final Bytes subFormat;
 
-    public WaveFormatExtensible(BinarySource source) throws IOException {
-        size = source.readUnsignedShort();
-        validBitsPerSample = source.readUnsignedShort();
-        channelMask = source.readInt();
-        subFormat = source.readBytes(16);
+    public WaveFormatExtensible(BinaryReader reader) throws IOException {
+        size = reader.readUnsignedShort();
+        validBitsPerSample = reader.readUnsignedShort();
+        channelMask = reader.readInt();
+        subFormat = reader.readBytes(16);
     }
 
     public int size() {

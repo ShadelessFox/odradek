@@ -3,7 +3,7 @@ package sh.adelessfox.odradek.audio.container.wave;
 import sh.adelessfox.odradek.audio.container.riff.RiffChunk;
 import sh.adelessfox.odradek.audio.container.riff.RiffChunkReader;
 import wtf.reversed.toolbox.collect.Bytes;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 
@@ -12,8 +12,8 @@ public class WaveDataChunk implements RiffChunk {
 
     private final Bytes data;
 
-    public WaveDataChunk(BinarySource source, int size) throws IOException {
-        data = source.readBytes(size);
+    public WaveDataChunk(BinaryReader reader, int size) throws IOException {
+        data = reader.readBytes(size);
     }
 
     public static RiffChunkReader<? extends WaveDataChunk> reader() {

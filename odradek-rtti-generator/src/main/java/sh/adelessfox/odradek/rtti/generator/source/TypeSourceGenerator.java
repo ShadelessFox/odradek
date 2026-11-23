@@ -8,7 +8,7 @@ import sh.adelessfox.odradek.rtti.data.Value;
 import sh.adelessfox.odradek.rtti.factory.TypeFactory;
 import sh.adelessfox.odradek.rtti.generator.PrimitiveContainers;
 import sh.adelessfox.odradek.rtti.generator.TypeGenerator;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import javax.lang.model.SourceVersion;
 import javax.lang.model.element.Modifier;
@@ -69,10 +69,10 @@ final class TypeSourceGenerator extends TypeGenerator<TypeMirror> {
                 var deserialize = MethodSpec.methodBuilder("deserialize")
                     .addModifiers(Modifier.PUBLIC, Modifier.DEFAULT)
                     .addAnnotation(Override.class)
-                    .addParameter(BinarySource.class, "source")
+                    .addParameter(BinaryReader.class, "reader")
                     .addParameter(TypeFactory.class, "factory")
                     .addException(IOException.class)
-                    .addCode("new $T().deserialize(source, factory, this);", callback);
+                    .addCode("new $T().deserialize(reader, factory, this);", callback);
 
                 builder.addMethod(deserialize.build());
             });

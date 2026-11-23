@@ -1,6 +1,6 @@
 package sh.adelessfox.odradek.game.hfw.middleware.riglogic.joints.bpcm;
 
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 
@@ -14,16 +14,16 @@ record JointGroup(
     int inputIndicesSizeAlignedTo4,
     int inputIndicesSizeAlignedTo8
 ) {
-    public static JointGroup read(BinarySource source) throws IOException {
+    public static JointGroup read(BinaryReader reader) throws IOException {
         return new JointGroup(
-            source.readInt(),
-            source.readInt(),
-            source.readInt(),
-            source.readInt(),
-            source.readInt(),
-            source.readInt(),
-            source.readInt(),
-            source.readInt()
+            reader.readInt(),
+            reader.readInt(),
+            reader.readInt(),
+            reader.readInt(),
+            reader.readInt(),
+            reader.readInt(),
+            reader.readInt(),
+            reader.readInt()
         );
     }
 }

@@ -15,7 +15,7 @@ import sh.adelessfox.odradek.rtti.data.TypedObject;
 import sh.adelessfox.odradek.rtti.factory.TypeFactory;
 import sh.adelessfox.odradek.util.system.ProductVersion;
 import wtf.reversed.toolbox.collect.Bytes;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -138,8 +138,8 @@ public final class DS2Game implements DecimaGame {
         FileSystem fileSystem,
         TypeFactory typeFactory
     ) throws IOException {
-        try (var source = BinarySource.open(fileSystem.resolve("cache:package/streaming_graph.core"))) {
-            var result = new DS2TypeReader().readObject(source, typeFactory);
+        try (var reader = BinaryReader.open(fileSystem.resolve("cache:package/streaming_graph.core"))) {
+            var result = new DS2TypeReader().readObject(reader, typeFactory);
             return (DS2.StreamingGraphResource) result;
         }
     }

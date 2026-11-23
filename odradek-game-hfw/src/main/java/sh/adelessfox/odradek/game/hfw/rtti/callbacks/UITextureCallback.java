@@ -3,33 +3,33 @@ package sh.adelessfox.odradek.game.hfw.rtti.callbacks;
 import sh.adelessfox.odradek.game.hfw.rtti.HFW;
 import sh.adelessfox.odradek.rtti.data.ExtraBinaryDataCallback;
 import sh.adelessfox.odradek.rtti.factory.TypeFactory;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 import wtf.reversed.toolbox.io.BoolFormat;
 
 import java.io.IOException;
 
 public class UITextureCallback implements ExtraBinaryDataCallback<HFW.UITexture> {
     @Override
-    public void deserialize(BinarySource source, TypeFactory factory, HFW.UITexture object) throws IOException {
-        var animated = source.readBool(BoolFormat.BYTE);
+    public void deserialize(BinaryReader reader, TypeFactory factory, HFW.UITexture object) throws IOException {
+        var animated = reader.readBool(BoolFormat.BYTE);
         object.animated(animated);
 
-        var smallTextureSize = source.readInt();
-        var largeTextureSize = source.readInt();
+        var smallTextureSize = reader.readInt();
+        var largeTextureSize = reader.readInt();
 
         if (smallTextureSize > 0) {
             if (animated) {
-                object.smallTextureFrames(UITextureFramesCallback.read(source, factory));
+                object.smallTextureFrames(UITextureFramesCallback.read(reader, factory));
             } else {
-                object.smallTexture(TextureCallback.read(source, factory));
+                object.smallTexture(TextureCallback.read(reader, factory));
             }
         }
 
         if (largeTextureSize > 0) {
             if (animated) {
-                object.largeTextureFrames(UITextureFramesCallback.read(source, factory));
+                object.largeTextureFrames(UITextureFramesCallback.read(reader, factory));
             } else {
-                object.largeTexture(TextureCallback.read(source, factory));
+                object.largeTexture(TextureCallback.read(reader, factory));
             }
         }
     }

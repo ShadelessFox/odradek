@@ -8,7 +8,7 @@ import sh.adelessfox.odradek.rtti.data.Value;
 import sh.adelessfox.odradek.rtti.factory.TypeFactory;
 import sh.adelessfox.odradek.util.Booleans;
 import wtf.reversed.toolbox.collect.*;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 import wtf.reversed.toolbox.io.BoolFormat;
 
 import java.io.IOException;
@@ -20,38 +20,38 @@ import java.util.Map;
 public abstract class AbstractTypeReader {
     private final Map<ClassTypeInfo, AttributeReader[]> decodingPlans = new IdentityHashMap<>();
 
-    public Object read(TypeInfo info, BinarySource source, TypeFactory factory) throws IOException {
+    public Object read(TypeInfo info, BinaryReader reader, TypeFactory factory) throws IOException {
         return switch (info) {
-            case AtomTypeInfo t -> readAtom(t, source, factory);
-            case EnumTypeInfo t -> readEnum(t, source, factory);
-            case ClassTypeInfo t -> readCompound(t, source, factory);
-            case ContainerTypeInfo t -> readContainer(t, source, factory);
-            case PointerTypeInfo t -> readPointer(t, source, factory);
+            case AtomTypeInfo t -> readAtom(t, reader, factory);
+            case EnumTypeInfo t -> readEnum(t, reader, factory);
+            case ClassTypeInfo t -> readCompound(t, reader, factory);
+            case ContainerTypeInfo t -> readContainer(t, reader, factory);
+            case PointerTypeInfo t -> readPointer(t, reader, factory);
             case BitSetTypeInfo _ -> throw new NotImplementedException(); // TODO
         };
     }
 
     protected TypedObject readCompound(
         ClassTypeInfo info,
-        BinarySource source,
+        BinaryReader reader,
         TypeFactory factory
     ) throws IOException {
         var object = info.newInstance();
-        fillCompound(info, source, factory, object);
+        fillCompound(info, reader, factory, object);
         return object;
     }
 
     protected void fillCompound(
         ClassTypeInfo info,
-        BinarySource source,
+        BinaryReader reader,
         TypeFactory factory,
         Object target
     ) throws IOException {
         for (AttributeReader attribute : getOrCreateDecodingPlan(info)) {
-            attribute.read(source, factory, target);
+            attribute.read(reader, factory, target);
         }
         if (target instanceof ExtraBinaryDataHolder holder) {
-            holder.deserialize(source, factory);
+            holder.deserialize(reader, factory);
         }
     }
 
@@ -68,15 +68,15 @@ public abstract class AbstractTypeReader {
             plan[i] = switch (attr.type()) {
                 case AtomTypeInfo t -> {
                     var atomReader = readerForAtom(t);
-                    yield (source, _, target) -> atomReader.read(source, target, handle);
+                    yield (reader, _, target) -> atomReader.read(reader, target, handle);
                 }
-                case EnumTypeInfo t -> (source, factory, target) -> handle.set(target, readEnum(t, source, factory));
+                case EnumTypeInfo t -> (reader, factory, target) -> handle.set(target, readEnum(t, reader, factory));
                 case ClassTypeInfo t ->
-                    (source, factory, target) -> handle.set(target, readCompound(t, source, factory));
+                    (reader, factory, target) -> handle.set(target, readCompound(t, reader, factory));
                 case ContainerTypeInfo t ->
-                    (source, factory, target) -> handle.set(target, readContainer(t, source, factory));
+                    (reader, factory, target) -> handle.set(target, readContainer(t, reader, factory));
                 case PointerTypeInfo t ->
-                    (source, factory, target) -> handle.set(target, readPointer(t, source, factory));
+                    (reader, factory, target) -> handle.set(target, readPointer(t, reader, factory));
                 case BitSetTypeInfo _ -> (_, _, _) -> {
                     throw new NotImplementedException(); // TODO
                 };
@@ -87,18 +87,18 @@ public abstract class AbstractTypeReader {
 
     @FunctionalInterface
     private interface AttributeReader {
-        void read(BinarySource source, TypeFactory factory, Object target) throws IOException;
+        void read(BinaryReader reader, TypeFactory factory, Object target) throws IOException;
     }
 
-    protected Object readAtom(AtomTypeInfo info, BinarySource source, TypeFactory factory) throws IOException {
-        return readerForAtom(info).read(source);
+    protected Object readAtom(AtomTypeInfo info, BinaryReader reader, TypeFactory factory) throws IOException {
+        return readerForAtom(info).read(reader);
     }
 
-    protected Value<?> readEnum(EnumTypeInfo info, BinarySource source, TypeFactory factory) throws IOException {
+    protected Value<?> readEnum(EnumTypeInfo info, BinaryReader reader, TypeFactory factory) throws IOException {
         int value = switch (info.size()) {
-            case Byte.BYTES -> source.readByte();
-            case Short.BYTES -> source.readShort();
-            case Integer.BYTES -> source.readInt();
+            case Byte.BYTES -> reader.readByte();
+            case Short.BYTES -> reader.readShort();
+            case Integer.BYTES -> reader.readInt();
             default -> throw new IllegalArgumentException("Unexpected enum size: " + info.size());
         };
         if (info instanceof EnumSetTypeInfo) {
@@ -110,13 +110,13 @@ public abstract class AbstractTypeReader {
 
     protected abstract Object readContainer(
         ContainerTypeInfo info,
-        BinarySource source,
+        BinaryReader reader,
         TypeFactory factory
     ) throws IOException;
 
     protected abstract Object readPointer(
         PointerTypeInfo info,
-        BinarySource source,
+        BinaryReader reader,
         TypeFactory factory
     ) throws IOException;
 
@@ -135,89 +135,89 @@ public abstract class AbstractTypeReader {
         AtomReader CHAR_16 = new Char16();
         AtomReader BOOL_8 = new Bool8();
 
-        Object read(BinarySource source) throws IOException;
+        Object read(BinaryReader reader) throws IOException;
 
-        default void read(BinarySource source, Object target, VarHandle handle) throws IOException {
-            handle.set(target, read(source));
+        default void read(BinaryReader reader, Object target, VarHandle handle) throws IOException {
+            handle.set(target, read(reader));
         }
 
-        default Object read(BinarySource source, int count, ContainerTypeInfo info) throws IOException {
+        default Object read(BinaryReader reader, int count, ContainerTypeInfo info) throws IOException {
             var result = info.newInstance(count);
             for (int i = 0; i < count; i++) {
-                info.set(result, i, read(source));
+                info.set(result, i, read(reader));
             }
             return result;
         }
 
         final class Int8 implements AtomReader {
             @Override
-            public Object read(BinarySource source) throws IOException {
-                return source.readByte();
+            public Object read(BinaryReader reader) throws IOException {
+                return reader.readByte();
             }
 
             @Override
-            public void read(BinarySource source, Object target, VarHandle handle) throws IOException {
-                handle.set(target, source.readByte());
+            public void read(BinaryReader reader, Object target, VarHandle handle) throws IOException {
+                handle.set(target, reader.readByte());
             }
 
             @Override
-            public Object read(BinarySource source, int count, ContainerTypeInfo info) throws IOException {
+            public Object read(BinaryReader reader, int count, ContainerTypeInfo info) throws IOException {
                 assert info.type() == Bytes.class;
-                return source.readBytes(count);
+                return reader.readBytes(count);
             }
         }
 
         final class Int16 implements AtomReader {
             @Override
-            public Object read(BinarySource source) throws IOException {
-                return source.readShort();
+            public Object read(BinaryReader reader) throws IOException {
+                return reader.readShort();
             }
 
             @Override
-            public void read(BinarySource source, Object target, VarHandle handle) throws IOException {
-                handle.set(target, source.readShort());
+            public void read(BinaryReader reader, Object target, VarHandle handle) throws IOException {
+                handle.set(target, reader.readShort());
             }
 
             @Override
-            public Object read(BinarySource source, int count, ContainerTypeInfo info) throws IOException {
+            public Object read(BinaryReader reader, int count, ContainerTypeInfo info) throws IOException {
                 assert info.type() == Shorts.class;
-                return source.readShorts(count);
+                return reader.readShorts(count);
             }
         }
 
         final class Int32 implements AtomReader {
             @Override
-            public Object read(BinarySource source) throws IOException {
-                return source.readInt();
+            public Object read(BinaryReader reader) throws IOException {
+                return reader.readInt();
             }
 
             @Override
-            public void read(BinarySource source, Object target, VarHandle handle) throws IOException {
-                handle.set(target, source.readInt());
+            public void read(BinaryReader reader, Object target, VarHandle handle) throws IOException {
+                handle.set(target, reader.readInt());
             }
 
             @Override
-            public Object read(BinarySource source, int count, ContainerTypeInfo info) throws IOException {
+            public Object read(BinaryReader reader, int count, ContainerTypeInfo info) throws IOException {
                 assert info.type() == Ints.class;
-                return source.readInts(count);
+                return reader.readInts(count);
             }
         }
 
         final class Int64 implements AtomReader {
             @Override
-            public Object read(BinarySource source) throws IOException {
-                return source.readLong();
+            public Object read(BinaryReader reader) throws IOException {
+                return reader.readLong();
             }
 
             @Override
-            public void read(BinarySource source, Object target, VarHandle handle) throws IOException {
-                handle.set(target, source.readLong());
+            public void read(BinaryReader reader, Object target, VarHandle handle) throws IOException {
+                handle.set(target, reader.readLong());
             }
 
             @Override
-            public Object read(BinarySource source, int count, ContainerTypeInfo info) throws IOException {
+            public Object read(BinaryReader reader, int count, ContainerTypeInfo info) throws IOException {
                 assert info.type() == Longs.class;
-                return source.readLongs(count);
+                return reader.readLongs(count);
             }
         }
 
@@ -229,8 +229,8 @@ public abstract class AbstractTypeReader {
             }
 
             @Override
-            public Object read(BinarySource source) throws IOException {
-                var magnitude = source.readBytes(16).toArray();
+            public Object read(BinaryReader reader) throws IOException {
+                var magnitude = reader.readBytes(16).toArray();
 
                 // The value is stored in little-endian order; BigInteger expects big-endian order
                 for (int i = 0; i < 8; i++) {
@@ -245,89 +245,89 @@ public abstract class AbstractTypeReader {
 
         final class Float16 implements AtomReader {
             @Override
-            public Object read(BinarySource source) throws IOException {
-                return source.readHalf();
+            public Object read(BinaryReader reader) throws IOException {
+                return reader.readHalf();
             }
 
             @Override
-            public void read(BinarySource source, Object target, VarHandle handle) throws IOException {
-                handle.set(target, source.readHalf());
+            public void read(BinaryReader reader, Object target, VarHandle handle) throws IOException {
+                handle.set(target, reader.readHalf());
             }
 
             @Override
-            public Object read(BinarySource source, int count, ContainerTypeInfo info) throws IOException {
+            public Object read(BinaryReader reader, int count, ContainerTypeInfo info) throws IOException {
                 assert info.type() == Floats.class;
-                return source.readHalfs(count);
+                return reader.readHalfs(count);
             }
         }
 
         final class Float32 implements AtomReader {
             @Override
-            public Object read(BinarySource source) throws IOException {
-                return source.readFloat();
+            public Object read(BinaryReader reader) throws IOException {
+                return reader.readFloat();
             }
 
             @Override
-            public void read(BinarySource source, Object target, VarHandle handle) throws IOException {
-                handle.set(target, source.readFloat());
+            public void read(BinaryReader reader, Object target, VarHandle handle) throws IOException {
+                handle.set(target, reader.readFloat());
             }
 
             @Override
-            public Object read(BinarySource source, int count, ContainerTypeInfo info) throws IOException {
+            public Object read(BinaryReader reader, int count, ContainerTypeInfo info) throws IOException {
                 assert info.type() == Floats.class;
-                return source.readFloats(count);
+                return reader.readFloats(count);
             }
         }
 
         final class Float64 implements AtomReader {
             @Override
-            public void read(BinarySource source, Object target, VarHandle handle) throws IOException {
-                handle.set(target, source.readDouble());
+            public void read(BinaryReader reader, Object target, VarHandle handle) throws IOException {
+                handle.set(target, reader.readDouble());
             }
 
             @Override
-            public Object read(BinarySource source) throws IOException {
-                return source.readDouble();
+            public Object read(BinaryReader reader) throws IOException {
+                return reader.readDouble();
             }
 
             @Override
-            public Object read(BinarySource source, int count, ContainerTypeInfo info) throws IOException {
+            public Object read(BinaryReader reader, int count, ContainerTypeInfo info) throws IOException {
                 assert info.type() == Doubles.class;
-                return source.readDoubles(count);
+                return reader.readDoubles(count);
             }
         }
 
         final class Bool8 implements AtomReader {
             @Override
-            public Object read(BinarySource source) throws IOException {
-                return source.readBool(BoolFormat.BYTE);
+            public Object read(BinaryReader reader) throws IOException {
+                return reader.readBool(BoolFormat.BYTE);
             }
 
             @Override
-            public void read(BinarySource source, Object target, VarHandle handle) throws IOException {
-                handle.set(target, source.readBool(BoolFormat.BYTE));
+            public void read(BinaryReader reader, Object target, VarHandle handle) throws IOException {
+                handle.set(target, reader.readBool(BoolFormat.BYTE));
             }
 
             @Override
-            public Object read(BinarySource source, int count, ContainerTypeInfo info) throws IOException {
+            public Object read(BinaryReader reader, int count, ContainerTypeInfo info) throws IOException {
                 assert info.type() == Booleans.class;
-                return AtomReader.super.read(source, count, info);
+                return AtomReader.super.read(reader, count, info);
             }
         }
 
         final class Char16 implements AtomReader {
             @Override
-            public void read(BinarySource source, Object target, VarHandle handle) throws IOException {
-                handle.set(target, (char) source.readShort());
+            public void read(BinaryReader reader, Object target, VarHandle handle) throws IOException {
+                handle.set(target, (char) reader.readShort());
             }
 
             @Override
-            public Object read(BinarySource source) throws IOException {
-                return (char) source.readShort();
+            public Object read(BinaryReader reader) throws IOException {
+                return (char) reader.readShort();
             }
 
             @Override
-            public Object read(BinarySource source, int count, ContainerTypeInfo info) throws IOException {
+            public Object read(BinaryReader reader, int count, ContainerTypeInfo info) throws IOException {
                 throw new UnsupportedOperationException("Cannot read a container of char16 values");
             }
         }

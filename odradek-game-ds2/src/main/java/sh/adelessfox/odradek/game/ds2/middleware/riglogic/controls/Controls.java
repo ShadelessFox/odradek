@@ -2,7 +2,7 @@ package sh.adelessfox.odradek.game.ds2.middleware.riglogic.controls;
 
 import sh.adelessfox.odradek.game.ds2.middleware.riglogic.conditionaltable.ConditionalTable;
 import sh.adelessfox.odradek.game.ds2.middleware.riglogic.psdmatrix.PSDMatrix;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 
@@ -10,10 +10,10 @@ public record Controls(
     ConditionalTable guiToRawMapping,
     PSDMatrix psds
 ) {
-    public static Controls read(BinarySource source) throws IOException {
+    public static Controls read(BinaryReader reader) throws IOException {
         return new Controls(
-            ConditionalTable.read(source),
-            PSDMatrix.read(source)
+            ConditionalTable.read(reader),
+            PSDMatrix.read(reader)
         );
     }
 }

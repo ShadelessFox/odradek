@@ -2,7 +2,7 @@ package sh.adelessfox.odradek.game.hfw.middleware.jolt.physics.collision;
 
 import sh.adelessfox.odradek.game.hfw.middleware.jolt.JoltUtils;
 import wtf.reversed.toolbox.collect.Bytes;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 
@@ -11,10 +11,10 @@ public class GroupFilterTable extends GroupFilter {
     public Bytes table;
 
     @Override
-    public void restoreBinaryState(BinarySource source) throws IOException {
-        super.restoreBinaryState(source);
+    public void restoreBinaryState(BinaryReader reader) throws IOException {
+        super.restoreBinaryState(reader);
 
-        numSubGroups = source.readInt();
-        table = JoltUtils.readBytes(source);
+        numSubGroups = reader.readInt();
+        table = JoltUtils.readBytes(reader);
     }
 }

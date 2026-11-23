@@ -15,7 +15,7 @@ import sh.adelessfox.odradek.rtti.data.TypedObject;
 import sh.adelessfox.odradek.rtti.factory.TypeFactory;
 import sh.adelessfox.odradek.util.system.ProductVersion;
 import wtf.reversed.toolbox.collect.Bytes;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -135,8 +135,8 @@ public final class HFWGame implements DecimaGame {
         FileSystem fileSystem,
         TypeFactory typeFactory
     ) throws IOException {
-        try (var source = BinarySource.open(fileSystem.resolve("cache:package/streaming_graph.core"))) {
-            var result = new HFWTypeReader().readObject(source, typeFactory);
+        try (var reader = BinaryReader.open(fileSystem.resolve("cache:package/streaming_graph.core"))) {
+            var result = new HFWTypeReader().readObject(reader, typeFactory);
             return (HFW.StreamingGraphResource) result;
         }
     }

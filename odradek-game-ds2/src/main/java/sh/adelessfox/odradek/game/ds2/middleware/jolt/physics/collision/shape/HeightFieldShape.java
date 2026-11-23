@@ -5,16 +5,16 @@ import sh.adelessfox.odradek.game.ds2.middleware.jolt.math.Vec3;
 import sh.adelessfox.odradek.game.ds2.middleware.jolt.physics.collision.PhysicsMaterial;
 import wtf.reversed.toolbox.collect.Bytes;
 import wtf.reversed.toolbox.collect.Shorts;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 import java.util.List;
 
 public class HeightFieldShape extends Shape {
     public record RangeBlock(Shorts min, Shorts max) {
-        private static RangeBlock read(BinarySource source) throws IOException {
-            var min = source.readShorts(4);
-            var max = source.readShorts(4);
+        private static RangeBlock read(BinaryReader reader) throws IOException {
+            var min = reader.readShorts(4);
+            var max = reader.readShorts(4);
 
             return new RangeBlock(min, max);
         }
@@ -35,21 +35,21 @@ public class HeightFieldShape extends Shape {
     public PhysicsMaterial[] materials;
 
     @Override
-    public void restoreBinaryState(BinarySource source) throws IOException {
-        super.restoreBinaryState(source);
+    public void restoreBinaryState(BinaryReader reader) throws IOException {
+        super.restoreBinaryState(reader);
 
-        offset = JoltUtils.readVec3(source);
-        scale = JoltUtils.readVec3(source);
-        sampleCount = source.readInt();
-        blockSize = source.readInt();
-        bitsPerSample = source.readByte();
-        minSample = source.readShort();
-        maxSample = source.readShort();
-        rangeBlocks = JoltUtils.readObjects(source, RangeBlock::read);
-        heightSamples = JoltUtils.readBytes(source);
-        activeEdges = JoltUtils.readBytes(source);
-        materialIndices = JoltUtils.readBytes(source);
-        numBitsPerMaterialIndex = source.readInt();
+        offset = JoltUtils.readVec3(reader);
+        scale = JoltUtils.readVec3(reader);
+        sampleCount = reader.readInt();
+        blockSize = reader.readInt();
+        bitsPerSample = reader.readByte();
+        minSample = reader.readShort();
+        maxSample = reader.readShort();
+        rangeBlocks = JoltUtils.readObjects(reader, RangeBlock::read);
+        heightSamples = JoltUtils.readBytes(reader);
+        activeEdges = JoltUtils.readBytes(reader);
+        materialIndices = JoltUtils.readBytes(reader);
+        numBitsPerMaterialIndex = reader.readInt();
     }
 
     @Override

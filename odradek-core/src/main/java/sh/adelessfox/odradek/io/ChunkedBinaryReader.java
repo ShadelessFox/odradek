@@ -1,7 +1,7 @@
 package sh.adelessfox.odradek.io;
 
 import wtf.reversed.toolbox.collect.Bytes;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 import wtf.reversed.toolbox.util.Check;
 
 import java.io.EOFException;
@@ -12,9 +12,9 @@ import java.util.NavigableMap;
 import java.util.TreeMap;
 
 /**
- * A source for compressed data split into chunks.
+ * A reader for compressed data split into chunks.
  */
-public abstract class ChunkedBinarySource<T extends ChunkedBinarySource.Chunk> extends BinarySource {
+public abstract class ChunkedBinaryReader<T extends ChunkedBinaryReader.Chunk> extends BinaryReader {
     public interface Chunk {
         long offset();
 
@@ -25,7 +25,7 @@ public abstract class ChunkedBinarySource<T extends ChunkedBinarySource.Chunk> e
         int compressedSize();
     }
 
-    private final BinarySource source;
+    private final BinaryReader reader;
     private final NavigableMap<Long, T> chunks;
     private final long offset;
 
@@ -36,8 +36,8 @@ public abstract class ChunkedBinarySource<T extends ChunkedBinarySource.Chunk> e
     private T chunk;
     private long position;
 
-    private ChunkedBinarySource(
-        BinarySource source,
+    private ChunkedBinaryReader(
+        BinaryReader reader,
         NavigableMap<Long, T> chunks,
         int maxCompressedSize,
         int maxDecompressedSize,
@@ -46,14 +46,14 @@ public abstract class ChunkedBinarySource<T extends ChunkedBinarySource.Chunk> e
     ) {
         super(size);
 
-        this.source = source;
+        this.reader = reader;
         this.chunks = chunks;
         this.compressed = Bytes.Mutable.allocate(maxCompressedSize);
         this.decompressed = Bytes.Mutable.allocate(maxDecompressedSize);
         this.offset = offset;
     }
 
-    public ChunkedBinarySource(BinarySource source, Collection<? extends T> chunks) {
+    public ChunkedBinaryReader(BinaryReader reader, Collection<? extends T> chunks) {
         int maxCompressedSize = 0;
         int maxDecompressedSize = 0;
         var map = new TreeMap<Long, T>(Long::compareUnsigned);
@@ -64,7 +64,7 @@ public abstract class ChunkedBinarySource<T extends ChunkedBinarySource.Chunk> e
         }
 
         var size = chunks.stream().mapToLong(Chunk::size).sum();
-        this(source, map, maxCompressedSize, maxDecompressedSize, size, 0);
+        this(reader, map, maxCompressedSize, maxDecompressedSize, size, 0);
     }
 
     @Override
@@ -114,8 +114,8 @@ public abstract class ChunkedBinarySource<T extends ChunkedBinarySource.Chunk> e
                 var compressedSlice = compressed.slice(0, chunk.compressedSize());
                 var decompressedSlice = decompressed.slice(0, chunk.size());
 
-                source.position(chunk.compressedOffset());
-                source.readBytes(compressedSlice);
+                reader.position(chunk.compressedOffset());
+                reader.readBytes(compressedSlice);
                 decompress(compressedSlice, decompressedSlice, chunk);
 
                 this.chunk = chunk;
@@ -134,16 +134,16 @@ public abstract class ChunkedBinarySource<T extends ChunkedBinarySource.Chunk> e
     }
 
     @Override
-    public BinarySource position(long pos) {
+    public BinaryReader position(long pos) {
         position = Check.position(pos, size(), "position");
         return this;
     }
 
     @Override
-    public BinarySource slice(long offset, long length) {
+    public BinaryReader slice(long offset, long length) {
         Check.fromIndexSize(offset, length, size());
-        return new SliceBinarySource<>(
-            source,
+        return new SliceBinaryReader<>(
+            reader,
             chunks,
             compressed.length(),
             decompressed.length(),
@@ -154,24 +154,24 @@ public abstract class ChunkedBinarySource<T extends ChunkedBinarySource.Chunk> e
 
     @Override
     public void close() throws IOException {
-        source.close();
+        reader.close();
     }
 
     protected abstract void decompress(Bytes.Mutable src, Bytes.Mutable dst, T chunk);
 
-    private static final class SliceBinarySource<T extends Chunk> extends ChunkedBinarySource<T> {
-        final ChunkedBinarySource<T> delegate;
+    private static final class SliceBinaryReader<T extends Chunk> extends ChunkedBinaryReader<T> {
+        final ChunkedBinaryReader<T> delegate;
 
-        SliceBinarySource(
-            BinarySource source,
+        SliceBinaryReader(
+            BinaryReader reader,
             NavigableMap<Long, T> chunks,
             int maxCompressedSize,
             int maxDecompressedSize,
             long size,
             long baseOffset,
-            ChunkedBinarySource<T> delegate
+            ChunkedBinaryReader<T> delegate
         ) {
-            super(source, chunks, maxCompressedSize, maxDecompressedSize, size, baseOffset);
+            super(reader, chunks, maxCompressedSize, maxDecompressedSize, size, baseOffset);
             this.delegate = delegate;
             order(delegate.order());
         }

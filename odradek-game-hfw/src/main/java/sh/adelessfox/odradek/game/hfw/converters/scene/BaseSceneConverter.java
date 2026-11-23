@@ -10,7 +10,7 @@ import sh.adelessfox.odradek.geometry.*;
 import sh.adelessfox.odradek.scene.Scene;
 import wtf.reversed.toolbox.collect.Bytes;
 import wtf.reversed.toolbox.collect.Shorts;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 import wtf.reversed.toolbox.math.Matrix4;
 
 import java.io.IOException;
@@ -27,7 +27,7 @@ abstract class BaseSceneConverter<T> implements Converter<T, Scene, HFWGame> {
         HFW.StreamingDataSource dataSource,
         HFWGame game
     ) {
-        var source = BinarySource.wrap(game.readDataSource(dataSource));
+        var reader = BinaryReader.wrap(game.readDataSource(dataSource));
         var meshes = new ArrayList<Mesh>(primitiveResources.size());
 
         assert shadingGroups.size() == primitiveResources.size();
@@ -42,14 +42,14 @@ abstract class BaseSceneConverter<T> implements Converter<T, Scene, HFWGame> {
             var vertexArray = primitive.vertexArray().get();
             var indexArray = primitive.indexArray().get();
 
-            var reader = new MeshReader();
-            readVertices(vertexArray, source, reader);
-            readIndices(indexArray, source, primitive.startIndex(), primitive.endIndex(), reader);
+            var meshReader = new MeshReader();
+            readVertices(vertexArray, reader, meshReader);
+            readIndices(indexArray, reader, primitive.startIndex(), primitive.endIndex(), meshReader);
 
-            meshes.add(reader.read());
+            meshes.add(meshReader.read());
         }
 
-        if (source.remaining() > 0) {
+        if (reader.remaining() > 0) {
             throw new IllegalStateException("Not all data was read from the buffer");
         }
 
@@ -128,8 +128,8 @@ abstract class BaseSceneConverter<T> implements Converter<T, Scene, HFWGame> {
 
     private static void readVertices(
         HFW.VertexArrayResource object,
-        BinarySource source,
-        MeshReader reader
+        BinaryReader reader,
+        MeshReader meshReader
     ) {
         var weights = new ArrayList<Accessor>();
         var joints = new ArrayList<Accessor>();
@@ -140,7 +140,7 @@ abstract class BaseSceneConverter<T> implements Converter<T, Scene, HFWGame> {
 
             Bytes view;
             if (object.isStreaming()) {
-                view = readBufferAligned(source, count, stride);
+                view = readBufferAligned(reader, count, stride);
             } else {
                 view = stream.data();
             }
@@ -175,11 +175,11 @@ abstract class BaseSceneConverter<T> implements Converter<T, Scene, HFWGame> {
 
                 var accessor = Accessor.of(view, offset, stride, type, count);
                 switch (element.element().unwrap()) {
-                    case Pos -> reader.setPositions(accessor);
-                    case Tangent -> reader.setTangents(accessor);
-                    case Normal -> reader.setNormals(accessor);
-                    case Color -> reader.addColor(accessor);
-                    case UV0, UV1, UV2, UV3, UV4, UV5, UV6 -> reader.addTexCoord(accessor);
+                    case Pos -> meshReader.setPositions(accessor);
+                    case Tangent -> meshReader.setTangents(accessor);
+                    case Normal -> meshReader.setNormals(accessor);
+                    case Color -> meshReader.addColor(accessor);
+                    case UV0, UV1, UV2, UV3, UV4, UV5, UV6 -> meshReader.addTexCoord(accessor);
                     case BlendWeights, BlendWeights2, BlendWeights3 -> weights.add(accessor);
                     case BlendIndices, BlendIndices2, BlendIndices3 -> joints.add(accessor);
                     default -> log.warn("Skipping unsupported element (semantic: {})", element.element());
@@ -189,23 +189,23 @@ abstract class BaseSceneConverter<T> implements Converter<T, Scene, HFWGame> {
 
         switch (weights.size()) {
             case 0 -> { /* do nothing */ }
-            case 1 -> reader.setWeights(weights.getFirst());
-            default -> reader.setWeights(Accessor.ofInterleaved(weights));
+            case 1 -> meshReader.setWeights(weights.getFirst());
+            default -> meshReader.setWeights(Accessor.ofInterleaved(weights));
         }
 
         switch (joints.size()) {
             case 0 -> { /* do nothing */ }
-            case 1 -> reader.setBones(joints.getFirst());
-            default -> reader.setBones(Accessor.ofInterleaved(joints));
+            case 1 -> meshReader.setBones(joints.getFirst());
+            default -> meshReader.setBones(Accessor.ofInterleaved(joints));
         }
     }
 
     private static void readIndices(
         HFW.IndexArrayResource object,
-        BinarySource source,
+        BinaryReader reader,
         int startIndex,
         int endIndex,
-        MeshReader reader
+        MeshReader meshReader
     ) {
         var type = switch (object.format().unwrap()) {
             case Index16 -> new Type.I16(1, true, false);
@@ -217,19 +217,19 @@ abstract class BaseSceneConverter<T> implements Converter<T, Scene, HFWGame> {
 
         Bytes view;
         if (object.isStreaming()) {
-            view = readBufferAligned(source, count, stride);
+            view = readBufferAligned(reader, count, stride);
         } else {
             view = object.data();
         }
 
         var accessor = Accessor.of(view, startIndex * stride, stride, type, endIndex - startIndex);
-        reader.setIndices(accessor);
+        meshReader.setIndices(accessor);
     }
 
-    private static Bytes readBufferAligned(BinarySource source, int count, int stride) {
+    private static Bytes readBufferAligned(BinaryReader reader, int count, int stride) {
         try {
-            return source
-                .position(align(source.position(), stride))
+            return reader
+                .position(align(reader.position(), stride))
                 .readBytes(Math.multiplyExact(count, stride));
         } catch (IOException e) {
             throw new UncheckedIOException(e);

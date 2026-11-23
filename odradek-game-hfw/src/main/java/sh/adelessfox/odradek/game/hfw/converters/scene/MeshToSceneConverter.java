@@ -13,7 +13,7 @@ import sh.adelessfox.odradek.scene.Bone;
 import sh.adelessfox.odradek.scene.Node;
 import sh.adelessfox.odradek.scene.Scene;
 import sh.adelessfox.odradek.scene.Skeleton;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 import wtf.reversed.toolbox.math.Matrix4;
 
 import java.io.IOException;
@@ -300,8 +300,8 @@ public final class MeshToSceneConverter
 
         List<EdgeAnimJointTransform> transforms;
 
-        try (var source = BinarySource.wrap(skeleton.general().edgeAnimSkeleton())) {
-            transforms = EdgeAnimSkeleton.read(source).readBasePose(source);
+        try (var reader = BinaryReader.wrap(skeleton.general().edgeAnimSkeleton())) {
+            transforms = EdgeAnimSkeleton.read(reader).readBasePose(reader);
         } catch (IOException e) {
             log.error("Error reading edgeanim skeleton", e);
             return Optional.empty();

@@ -1,7 +1,7 @@
 package sh.adelessfox.odradek.middleware.edgeanim;
 
 import wtf.reversed.toolbox.collect.Floats;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 import wtf.reversed.toolbox.math.Matrix4;
 import wtf.reversed.toolbox.math.Quaternion;
 
@@ -12,11 +12,11 @@ public record EdgeAnimJointTransform(
     Floats translation,
     Floats scale
 ) {
-    public static EdgeAnimJointTransform read(BinarySource source) throws IOException {
+    public static EdgeAnimJointTransform read(BinaryReader reader) throws IOException {
         return new EdgeAnimJointTransform(
-            source.readFloats(4),
-            source.readFloats(4),
-            source.readFloats(4)
+            reader.readFloats(4),
+            reader.readFloats(4),
+            reader.readFloats(4)
         );
     }
 

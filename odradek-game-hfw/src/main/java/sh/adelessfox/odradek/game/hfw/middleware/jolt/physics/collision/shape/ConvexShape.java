@@ -1,7 +1,7 @@
 package sh.adelessfox.odradek.game.hfw.middleware.jolt.physics.collision.shape;
 
 import sh.adelessfox.odradek.game.hfw.middleware.jolt.physics.collision.PhysicsMaterial;
-import wtf.reversed.toolbox.io.BinarySource;
+import wtf.reversed.toolbox.io.BinaryReader;
 
 import java.io.IOException;
 
@@ -10,10 +10,10 @@ public class ConvexShape extends Shape {
     public PhysicsMaterial material;
 
     @Override
-    public void restoreBinaryState(BinarySource source) throws IOException {
-        super.restoreBinaryState(source);
+    public void restoreBinaryState(BinaryReader reader) throws IOException {
+        super.restoreBinaryState(reader);
 
-        density = source.readFloat();
+        density = reader.readFloat();
     }
 
     @Override
