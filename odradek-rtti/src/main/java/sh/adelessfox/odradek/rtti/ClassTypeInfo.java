@@ -74,15 +74,19 @@ public non-sealed interface ClassTypeInfo extends TypeInfo {
             .orElseGet(() -> new NoSuchElementException("Can't find attribute '" + name + "'")));
     }
 
-    default boolean isAssignableFrom(ClassTypeInfo other) {
-        if (name().equals(other.name())) {
+    default boolean isAssignableTo(String name) {
+        if (this.name().equals(name)) {
             return true;
         }
-        for (ClassBaseInfo base : other.bases()) {
-            if (isAssignableFrom(base.type())) {
+        for (ClassBaseInfo base : bases()) {
+            if (base.type().isAssignableTo(name)) {
                 return true;
             }
         }
         return false;
+    }
+
+    default boolean isAssignableFrom(ClassTypeInfo other) {
+        return other.isAssignableTo(this.name());
     }
 }

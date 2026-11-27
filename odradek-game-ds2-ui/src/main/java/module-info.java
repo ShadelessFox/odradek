@@ -24,5 +24,6 @@ module odradek.game.ds2.ui {
         sh.adelessfox.odradek.game.ds2.ui.renderers.attr.EnumFact$DefaultValueUUIDRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.attr.RenderTechniqueSet$AvailableTechniquesMaskRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.attr.RenderTechniqueSet$InitiallyEnabledTechniquesMaskRenderer,
+        sh.adelessfox.odradek.game.ds2.ui.renderers.attr.ShaderTextureBinding$PackedDataRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.attr.SRTBindingCache$BindingDataMaskRenderer;
 }
