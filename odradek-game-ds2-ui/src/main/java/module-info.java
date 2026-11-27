@@ -12,14 +12,17 @@ module odradek.game.ds2.ui {
         sh.adelessfox.odradek.game.ds2.ui.renderers.LocalizedTextResourceRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.LocalizedTextResourceTextRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.GGUUIDRenderer,
+        sh.adelessfox.odradek.game.ds2.ui.renderers.HwBindingHandleRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.MurmurHashValueRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.RenderTechniqueRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.RTTIHandleRenderer,
+        sh.adelessfox.odradek.game.ds2.ui.renderers.SRTBindingMaskRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.ProgramParameterRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.ProgramResourceEntryPointRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.StreamingDataSourceRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.TextureSetTextureDescRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.attr.EnumFact$DefaultValueUUIDRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.attr.RenderTechniqueSet$AvailableTechniquesMaskRenderer,
-        sh.adelessfox.odradek.game.ds2.ui.renderers.attr.RenderTechniqueSet$InitiallyEnabledTechniquesMaskRenderer;
+        sh.adelessfox.odradek.game.ds2.ui.renderers.attr.RenderTechniqueSet$InitiallyEnabledTechniquesMaskRenderer,
+        sh.adelessfox.odradek.game.ds2.ui.renderers.attr.SRTBindingCache$BindingDataMaskRenderer;
 }
