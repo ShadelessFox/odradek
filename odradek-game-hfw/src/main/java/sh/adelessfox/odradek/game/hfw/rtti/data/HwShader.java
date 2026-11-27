@@ -14,7 +14,7 @@ public record HwShader(
     int unk0C,
     int unk10,
     List<HwShaderProgram> programs,
-    Bytes rootSignature
+    Bytes bindingLayout
 ) {
     public HwShader {
         programs = List.copyOf(programs);
@@ -27,7 +27,7 @@ public record HwShader(
         var unk0C = reader.readInt();
         var unk10 = reader.readInt();
         var programs = reader.readObjects(reader.readInt(), HwShaderProgram::read);
-        var rootSignature = reader.readBytes(reader.readInt());
+        var bindingLayout = reader.readBytes(reader.readInt());
 
         return new HwShader(
             unk00,
@@ -36,7 +36,7 @@ public record HwShader(
             unk0C,
             unk10,
             programs,
-            rootSignature
+            bindingLayout
         );
     }
 }
