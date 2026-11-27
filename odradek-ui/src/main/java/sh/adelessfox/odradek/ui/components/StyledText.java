@@ -83,7 +83,7 @@ public record StyledText(List<StyledFragment> fragments) {
                 if (prefix.isEmpty() && suffix.isEmpty()) {
                     return Optional.empty();
                 } else {
-                    segments.add(StyledFragment.regular(prefix + suffix));
+                    return Optional.of(StyledText.of(prefix + suffix));
                 }
             }
             var joined = new ArrayList<StyledFragment>(segments.size() * 2 - 1);
