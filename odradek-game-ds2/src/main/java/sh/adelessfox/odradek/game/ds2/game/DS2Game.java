@@ -79,24 +79,20 @@ public final class DS2Game implements DecimaGame {
     }
 
     public Bytes readDataSource(DS2.StreamingDataSource dataSource) {
+        var file = streamingGraph.files().get(dataSource.fileId());
+        var offset = (long) dataSource.fileOffset() + dataSource.offset();
+        var length = dataSource.length();
+
         try {
-            return readDataSourceData(dataSource);
+            return storage.read(file, offset, length);
         } catch (IOException e) {
             // FIXME: Throwing unchecked exceptions is not ideal. Think about proper exception handling
             throw new UncheckedIOException(e);
         }
     }
 
-    public Bytes readDataSourceData(DS2.StreamingDataSource dataSource) throws IOException {
-        return readDataSourceData(dataSource, dataSource.offset(), dataSource.length());
-    }
-
-    public Bytes readDataSourceData(DS2.StreamingDataSource dataSource, int offset, int length) throws IOException {
-        return readFileData(dataSource.fileId(), (long) dataSource.fileOffset() + offset, length);
-    }
-
-    private Bytes readFileData(int fileId, long offset, long length) throws IOException {
-        return readFile(streamingGraph.files().get(fileId), offset, length);
+    public Path resolvePath(String path) {
+        return fileSystem.resolve(path);
     }
 
     @Override
@@ -104,16 +100,6 @@ public final class DS2Game implements DecimaGame {
         synchronized (streamingReader) {
             return streamingReader.readGroup(groupId, readSubgroups).objects();
         }
-    }
-
-    @Override
-    public Bytes readFile(String file, long offset, long length) throws IOException {
-        return storage.read(file, offset, length);
-    }
-
-    @Override
-    public Path resolvePath(String path) {
-        return fileSystem.resolve(path);
     }
 
     @Override

@@ -2,7 +2,7 @@ package sh.adelessfox.odradek.game.ds2.storage;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import sh.adelessfox.odradek.game.decima.DecimaGame;
+import sh.adelessfox.odradek.game.ds2.game.DS2Game;
 import sh.adelessfox.odradek.game.ds2.rtti.DS2;
 import sh.adelessfox.odradek.io.DirectStorageReader;
 import wtf.reversed.toolbox.collect.Bytes;
@@ -22,9 +22,9 @@ public final class StreamingGraphStorage implements Closeable {
     private static final Pattern PACKAGE_NAME = Pattern.compile("^package\\.(?<channel>\\d+)\\.(?<index>\\d+)\\.core");
 
     private final Map<String, BinaryReader> files = new HashMap<>();
-    private final DecimaGame game;
+    private final DS2Game game;
 
-    public StreamingGraphStorage(DecimaGame game) {
+    public StreamingGraphStorage(DS2Game game) {
         this.game = game;
     }
 
@@ -80,12 +80,12 @@ public final class StreamingGraphStorage implements Closeable {
         }
     }
 
-    public Bytes read(String file, long offset, long length) throws IOException {
+    public Bytes read(String file, long offset, int length) throws IOException {
         var reader = resolve(file);
         synchronized (reader) {
             return reader
                 .position(offset)
-                .readBytes(Math.toIntExact(length));
+                .readBytes(length);
         }
     }
 

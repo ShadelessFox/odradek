@@ -2,10 +2,8 @@ package sh.adelessfox.odradek.game.decima;
 
 import sh.adelessfox.odradek.game.Game;
 import sh.adelessfox.odradek.rtti.data.TypedObject;
-import wtf.reversed.toolbox.collect.Bytes;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.List;
 
 public interface DecimaGame extends Game {
@@ -45,24 +43,6 @@ public interface DecimaGame extends Game {
     default TypedObject readObject(int groupId, int objectIndex) throws IOException {
         return readGroup(groupId).get(objectIndex);
     }
-
-    Bytes readFile(String file, long offset, long length) throws IOException;
-
-    /**
-     * Resolve game-specific path to actual filesystem path.
-     * The path should be in a form of {@code <device>:<path>}.
-     * <p>
-     * Supported devices:
-     * <ul>
-     *     <li>{@code source} - points to the game root directory</li>
-     *     <li>{@code cache} - alias for {@code source:LocalCache<platform>}</li>
-     *     <li>{@code tools} - alias for {@code source:tools}</li>
-     * </ul>
-     *
-     * @param path device-specific path
-     * @return resolved filesystem path
-     */
-    Path resolvePath(String path);
 
     StreamingGraph streamingGraph();
 }
