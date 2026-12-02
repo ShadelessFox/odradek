@@ -16,7 +16,7 @@ public final class ShaderTextureBinding$PackedDataRenderer implements Renderer.O
     @Override
     public Optional<StyledText> styledText(TypeInfo info, DS2.ShaderTextureBinding object, DS2Game game) {
         var builder = StyledText.builder();
-        switch (TextureBindingPacking.of(object.packedData())) {
+        switch (TextureBindingPacking.decode(object.packedData())) {
             case TextureBindingPacking.Empty _ -> builder.add("Empty[");
             case TextureBindingPacking.Texture(var channel) -> builder
                 .add("Texture[channel=").add(channel.toString(), StyledFragment.NAME);

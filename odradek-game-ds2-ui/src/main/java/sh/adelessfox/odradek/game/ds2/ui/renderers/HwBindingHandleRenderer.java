@@ -18,7 +18,7 @@ public final class HwBindingHandleRenderer implements Renderer.OfObject<DS2.HwBi
         if (encoded == 0L) {
             return Optional.of(StyledText.of("null"));
         }
-        var decoded = HwBindingHandle.valueOf(encoded);
+        var decoded = HwBindingHandle.decode(encoded);
         var builder = StyledText.builder()
             .add(decoded.getClass().getSimpleName() + '[')
             .add("stageMask=").add(decoded.stageMask().toString(), StyledFragment.NAME);

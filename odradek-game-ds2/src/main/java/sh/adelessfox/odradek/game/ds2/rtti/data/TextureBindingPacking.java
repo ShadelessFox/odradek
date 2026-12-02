@@ -2,8 +2,11 @@ package sh.adelessfox.odradek.game.ds2.rtti.data;
 
 import sh.adelessfox.odradek.game.ds2.rtti.DS2;
 
+/**
+ * Decoded representation of {@link DS2.ShaderTextureBinding#packedData()}
+ */
 public sealed interface TextureBindingPacking {
-    static TextureBindingPacking of(int packedData) {
+    static TextureBindingPacking decode(int packedData) {
         var kind = packedData & 3;
         var textureSetType = DS2.ETextureSetType.valueOf((packedData >>> 2) & 0xF);
         var textureChannel = DS2.ETextureChannel.valueOf((packedData >>> 6) & 0x7);

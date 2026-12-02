@@ -4,8 +4,11 @@ import sh.adelessfox.odradek.game.ds2.rtti.DS2;
 
 import java.util.OptionalInt;
 
+/**
+ * Decoded representation of {@link DS2.HwBindingHandle#handle()}
+ */
 public sealed interface HwBindingHandle {
-    static HwBindingHandle valueOf(long handle) {
+    static HwBindingHandle decode(long handle) {
         var kind = (int) (handle & 0xF);
         var stages = DS2.EProgramTypeMask.valueOf((int) (handle >>> 4 & 0xF));
         return switch (kind) {

@@ -14,6 +14,7 @@ module odradek.game.ds2.ui {
         sh.adelessfox.odradek.game.ds2.ui.renderers.GGUUIDRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.HwBindingHandleRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.MurmurHashValueRenderer,
+        sh.adelessfox.odradek.game.ds2.ui.renderers.ParameterDefaultHandleRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.RenderTechniqueRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.RTTIHandleRenderer,
         sh.adelessfox.odradek.game.ds2.ui.renderers.SRTBindingMaskRenderer,
