@@ -87,7 +87,7 @@ public sealed interface Value<T extends Enum<T>>
         public String toString() {
             return values.stream()
                 .map(Objects::toString)
-                .collect(Collectors.joining(" | "));
+                .collect(Collectors.joining("|", "[", "]"));
         }
     }
 }
