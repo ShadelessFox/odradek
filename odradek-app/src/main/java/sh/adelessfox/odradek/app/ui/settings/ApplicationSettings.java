@@ -5,6 +5,7 @@ import com.formdev.flatlaf.FlatLightLaf;
 import com.google.gson.annotations.JsonAdapter;
 import sh.adelessfox.odradek.app.ui.settings.adapters.EditorStateAdapter;
 import sh.adelessfox.odradek.game.decima.ObjectId;
+import sh.adelessfox.odradek.serialization.CodecPayload;
 import sh.adelessfox.odradek.settings.SettingsKey;
 import sh.adelessfox.odradek.ui.components.Splitter;
 import sh.adelessfox.odradek.ui.tools.ToolState;
@@ -64,7 +65,11 @@ public final class ApplicationSettings {
         }
 
         /** A single editor with a history of opened objects. */
-        record Editor(List<ObjectId> history, int selection) {
+        record Editor(List<Entry> history, int selection) {
+        }
+
+        /** An object's opaque editor state, owned by this snapshot. */
+        record Entry(ObjectId objectId, Optional<CodecPayload<?>> state) {
         }
     }
 

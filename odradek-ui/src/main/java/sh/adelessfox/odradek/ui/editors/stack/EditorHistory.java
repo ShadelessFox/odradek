@@ -46,10 +46,10 @@ final class EditorHistory extends JComponent {
     }
 
     EditorManager.History snapshot() {
-        var inputs = entries.stream()
-            .map(entry -> entry.editor.getInput())
+        var entries = this.entries.stream()
+            .map(EditorComponent::snapshot)
             .toList();
-        return new EditorManager.History(inputs, index);
+        return new EditorManager.History(entries, index);
     }
 
     JToolBar getNavigationToolBar() {

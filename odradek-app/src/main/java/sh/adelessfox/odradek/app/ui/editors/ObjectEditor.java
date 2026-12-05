@@ -13,6 +13,9 @@ import sh.adelessfox.odradek.game.decima.ObjectTypeHolder;
 import sh.adelessfox.odradek.rtti.ClassTypeInfo;
 import sh.adelessfox.odradek.rtti.data.TypedObject;
 import sh.adelessfox.odradek.rtti.util.TypePath;
+import sh.adelessfox.odradek.serialization.Codec;
+import sh.adelessfox.odradek.serialization.CodecOps;
+import sh.adelessfox.odradek.serialization.Stateful;
 import sh.adelessfox.odradek.ui.Focusable;
 import sh.adelessfox.odradek.ui.Viewer;
 import sh.adelessfox.odradek.ui.actions.Actions;
@@ -25,10 +28,11 @@ import sh.adelessfox.odradek.ui.util.Icons;
 import javax.swing.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public final class ObjectEditor
-    implements Editor, ObjectTypeHolder, ObjectHolder<TypedObject>, Bookmarkable, DataContextOwner {
+    implements Editor, Stateful<ObjectEditor.State>, ObjectTypeHolder, ObjectHolder<TypedObject>, Bookmarkable, DataContextOwner {
 
     public static final class Provider implements Editor.Provider {
         @Override
@@ -40,6 +44,23 @@ public final class ObjectEditor
         public Match matches(EditorInput input) {
             return input instanceof ObjectEditorInput ? Match.PRIMARY : Match.NONE;
         }
+    }
+
+    public record State(int selectedViewer) {
+        static final Codec<State> CODEC = new Codec<>() {
+            @Override
+            public <V> V encode(State input, CodecOps<V> ops) {
+                var map = Map.of("selectedViewer", ops.create(input.selectedViewer()));
+                return ops.createMap(map);
+            }
+
+            @Override
+            public <V> State decode(V input, CodecOps<V> ops) {
+                var map = ops.getMap(input);
+                var selectedViewer = map.containsKey("selectedViewer") ? ops.getNumber(map.get("selectedViewer")) : 0;
+                return new State(selectedViewer.intValue());
+            }
+        };
     }
 
     private final ObjectEditorInput input;
@@ -111,6 +132,24 @@ public final class ObjectEditor
             viewer.dispose();
         }
     }
+
+    // region State
+    @Override
+    public Codec<State> stateCodec() {
+        return State.CODEC;
+    }
+
+    @Override
+    public State saveState() {
+        int selectedViewer = viewers.indexOf(lastViewer);
+        return new State(selectedViewer);
+    }
+
+    @Override
+    public void restoreState(State state) {
+        pane.setSelectedIndex(state.selectedViewer());
+    }
+    // endregion
 
     @Override
     public ObjectId objectId() {

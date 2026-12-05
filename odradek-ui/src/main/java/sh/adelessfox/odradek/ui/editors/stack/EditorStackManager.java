@@ -3,6 +3,8 @@ package sh.adelessfox.odradek.ui.editors.stack;
 import sh.adelessfox.odradek.data.DataContext;
 import sh.adelessfox.odradek.data.DataContextOwner;
 import sh.adelessfox.odradek.data.DataKey;
+import sh.adelessfox.odradek.serialization.CodecOps;
+import sh.adelessfox.odradek.serialization.json.JsonOps;
 import sh.adelessfox.odradek.ui.actions.Actions;
 import sh.adelessfox.odradek.ui.data.DataKeys;
 import sh.adelessfox.odradek.ui.editors.Editor;
@@ -32,6 +34,7 @@ public final class EditorStackManager implements EditorManager {
     private final EditorStackContainer root;
     private final DataContext dataContext;
     private final EditorSite sharedSite;
+    private final CodecOps<?> ops = JsonOps.INSTANCE;
 
     private EditorStackDropOverlay overlay;
 
@@ -128,12 +131,16 @@ public final class EditorStackManager implements EditorManager {
 
     @Override
     public void openEditorInNewTab(EditorInput input, EditorStack stack, Activation activation) {
-        openEditorInNewTab(new History(List.of(input), 0), stack, activation);
+        openEditorInNewTab(new History(List.of(new HistoryEntry(input)), 0), stack, activation);
     }
 
     @Override
     public void openEditorInNewTab(History state, EditorStack stack, Activation activation) {
-        var entries = state.inputs().stream().map(this::createEditorComponent).toList();
+        var entries = state.entries().stream().map(entry -> {
+            var component = createEditorComponent(entry.input());
+            component.setPendingState(entry.state());
+            return component;
+        }).toList();
         var history = new EditorHistory(entries, state.selection());
         int index = activation == Activation.NO ? stack.getTabCount() : stack.getSelectedIndex() + 1;
         stack.insertEditor(history.current().editor.getInput(), history, index);
@@ -166,8 +173,10 @@ public final class EditorStackManager implements EditorManager {
 
     @Override
     public void openEditor(Editor oldEditor, EditorInput newInput) {
-        forEachEditor(root, history -> history.find(oldEditor).map(entry -> {
-            history.replace(entry, createEditorComponent(newInput));
+        forEachEditor(root, history -> history.find(oldEditor).map(oldComponent -> {
+            var newComponent = createEditorComponent(newInput);
+            newComponent.setPendingState(oldComponent.pendingState);
+            history.replace(oldComponent, newComponent);
             return true;
         }));
     }
@@ -311,7 +320,7 @@ public final class EditorStackManager implements EditorManager {
 
         for (Editor.Provider provider : providers) {
             try {
-                return new EditorComponent(provider.createEditor(input, sharedSite), provider);
+                return new EditorComponent(provider.createEditor(input, sharedSite), provider, ops);
             } catch (Exception e) {
                 exception = e;
             }

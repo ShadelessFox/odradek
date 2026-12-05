@@ -1,24 +1,55 @@
 package sh.adelessfox.odradek.ui.editors.stack;
 
+import sh.adelessfox.odradek.serialization.CodecOps;
+import sh.adelessfox.odradek.serialization.CodecPayload;
+import sh.adelessfox.odradek.serialization.Stateful;
 import sh.adelessfox.odradek.ui.editors.Editor;
+import sh.adelessfox.odradek.ui.editors.EditorManager;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.Optional;
 
 final class EditorComponent extends JComponent {
     final Editor editor;
     final Editor.Provider provider;
+    final CodecOps<?> ops;
 
-    public EditorComponent(Editor editor, Editor.Provider provider) {
+    Optional<CodecPayload<?>> pendingState = Optional.empty();
+
+    public EditorComponent(Editor editor, Editor.Provider provider, CodecOps<?> ops) {
         this.editor = editor;
         this.provider = provider;
+        this.ops = ops;
         setLayout(new BorderLayout());
     }
 
     void initialize() {
         if (!hasComponent()) {
             setComponent(editor.createComponent());
+            if (editor instanceof Stateful<?> stateful) {
+                pendingState.ifPresent(state -> restoreState(stateful, state));
+                pendingState = Optional.empty();
+            }
         }
+    }
+
+    EditorManager.HistoryEntry snapshot() {
+        var state = pendingState;
+        if (hasComponent() && editor instanceof Stateful<?> stateful) {
+            state = Optional.of(saveState(stateful, ops));
+        }
+        return new EditorManager.HistoryEntry(editor.getInput(), state);
+    }
+
+    private static <T, V> CodecPayload<V> saveState(Stateful<T> stateful, CodecOps<V> ops) {
+        T state = stateful.saveState();
+        V encoded = stateful.stateCodec().encode(state, ops);
+        return ops.wrap(encoded);
+    }
+
+    private static <T> void restoreState(Stateful<T> stateful, CodecPayload<?> payload) {
+        stateful.restoreState(payload.decode(stateful.stateCodec()));
     }
 
     boolean hasComponent() {
@@ -28,6 +59,10 @@ final class EditorComponent extends JComponent {
 
     void setComponent(JComponent component) {
         setComponent(component, BorderLayout.CENTER);
+    }
+
+    void setPendingState(Optional<CodecPayload<?>> state) {
+        pendingState = state;
     }
 
     private void setComponent(JComponent component, Object constraint) {

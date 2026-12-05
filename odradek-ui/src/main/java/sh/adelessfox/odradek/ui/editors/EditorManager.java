@@ -1,5 +1,6 @@
 package sh.adelessfox.odradek.ui.editors;
 
+import sh.adelessfox.odradek.serialization.CodecPayload;
 import sh.adelessfox.odradek.ui.editors.stack.EditorStack;
 import sh.adelessfox.odradek.ui.editors.stack.EditorStackContainer;
 
@@ -16,11 +17,17 @@ public interface EditorManager {
         REVEAL_AND_FOCUS
     }
 
-    /** An immutable snapshot of a tab's inputs and its current history position. */
-    record History(List<? extends EditorInput> inputs, int selection) {
+    /** An immutable snapshot of a tab's entries and its current history position. */
+    record History(List<HistoryEntry> entries, int selection) {
         public History {
-            inputs = List.copyOf(inputs);
-            Objects.checkIndex(selection, inputs.size());
+            entries = List.copyOf(entries);
+            Objects.checkIndex(selection, entries.size());
+        }
+    }
+
+    record HistoryEntry(EditorInput input, Optional<CodecPayload<?>> state) {
+        public HistoryEntry(EditorInput input) {
+            this(input, Optional.empty());
         }
     }
 
