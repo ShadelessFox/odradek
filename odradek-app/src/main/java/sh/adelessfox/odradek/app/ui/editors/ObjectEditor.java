@@ -57,9 +57,8 @@ public final class ObjectEditor
             @Override
             public <V> State decode(V input, CodecOps<V> ops) {
                 var map = ops.getMap(input);
-                return new State(Optional.ofNullable(map.get("selectedViewer"))
-                    .filter(value -> !value.equals(ops.empty()))
-                    .map(ops::getString));
+                var selectedViewer = Optional.ofNullable(map.get("selectedViewer")).map(ops::getString);
+                return new State(selectedViewer);
             }
         };
     }
