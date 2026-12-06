@@ -1,12 +1,13 @@
 package sh.adelessfox.odradek.settings;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import sh.adelessfox.odradek.event.EventBus;
-import sh.adelessfox.odradek.settings.gson.GsonAdapterProvider;
+import sh.adelessfox.odradek.serialization.json.JsonOps;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -16,7 +17,6 @@ import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -31,7 +31,11 @@ import java.util.function.Consumer;
  */
 public final class SettingsManager implements Settings, AutoCloseable {
     private static final Logger log = LoggerFactory.getLogger(SettingsManager.class);
-    private static final Gson GSON = GsonAdapterProvider.createGson();
+
+    private static final Gson GSON = new GsonBuilder()
+        .setPrettyPrinting()
+        .serializeNulls()
+        .create();
 
     private final Path path;
     private final EventBus eventBus;
@@ -81,9 +85,9 @@ public final class SettingsManager implements Settings, AutoCloseable {
                 var setting = new MutableSetting<>(key, value);
                 return new Entry<>(key, setting);
             });
-        if (!entry.key.type().equals(key.type())) {
+        if (entry.key.codec() != key.codec()) {
             throw new IllegalArgumentException(
-                "Settings key '" + key.name() + "' is already registered with type " + entry.key.type());
+                "Incompatible settings keys: registered " + entry.key + ", requested " + key);
         }
         return (Setting<T>) entry.setting;
     }
@@ -94,7 +98,7 @@ public final class SettingsManager implements Settings, AutoCloseable {
             return key.createDefault();
         }
         try {
-            return GSON.fromJson(json, key.type());
+            return key.codec().decode(json, JsonOps.INSTANCE);
         } catch (Exception e) {
             log.error("Error while reading setting '{}'", key.name(), e);
             return key.createDefault();
@@ -200,7 +204,7 @@ public final class SettingsManager implements Settings, AutoCloseable {
 
     private record Entry<T>(SettingsKey<T> key, MutableSetting<T> setting) {
         JsonElement toJson() {
-            return GSON.toJsonTree(setting.value(), key.type());
+            return key.codec().encode(setting.value(), JsonOps.INSTANCE);
         }
     }
 
@@ -220,7 +224,7 @@ public final class SettingsManager implements Settings, AutoCloseable {
 
         @Override
         public synchronized void set(T value) {
-            this.value = Objects.requireNonNull(value, "value");
+            this.value = value;
         }
 
         @Override

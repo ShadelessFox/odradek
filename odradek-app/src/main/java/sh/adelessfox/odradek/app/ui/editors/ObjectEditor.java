@@ -28,7 +28,6 @@ import sh.adelessfox.odradek.ui.util.Icons;
 import javax.swing.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 public final class ObjectEditor
@@ -50,9 +49,9 @@ public final class ObjectEditor
         static final Codec<State> CODEC = new Codec<>() {
             @Override
             public <V> V encode(State input, CodecOps<V> ops) {
-                return input.selectedViewer()
-                    .map(id -> ops.createMap(Map.of("selectedViewer", ops.create(id))))
-                    .orElseGet(ops::emptyMap);
+                var builder = ops.mapBuilder();
+                input.selectedViewer().ifPresent(id -> builder.put("selectedViewer", ops.create(id)));
+                return builder.build();
             }
 
             @Override

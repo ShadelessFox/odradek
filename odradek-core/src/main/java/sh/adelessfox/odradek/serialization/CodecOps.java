@@ -1,5 +1,6 @@
 package sh.adelessfox.odradek.serialization;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -7,6 +8,10 @@ import java.util.stream.Stream;
 
 public interface CodecOps<T> {
     T empty();
+
+    default boolean isEmpty(T input) {
+        return empty().equals(input);
+    }
 
     default T emptyMap() {
         return createMap(Map.of());
@@ -46,11 +51,15 @@ public interface CodecOps<T> {
 
     Stream<Map.Entry<String, T>> getMapEntries(T input);
 
+    boolean isMap(T input);
+
     default List<T> getList(T input) {
         return getListElements(input).toList();
     }
 
     Stream<T> getListElements(T input);
+
+    boolean isList(T input);
 
     default CodecPayload<T> wrap(T value) {
         return new CodecPayload<>(this, copy(value));
@@ -76,5 +85,53 @@ public interface CodecOps<T> {
             return converted;
         }
         throw new UnsupportedOperationException("Conversion not supported between " + this + " and " + target);
+    }
+
+    default MapBuilder<T> mapBuilder() {
+        return new MapBuilder<>(this);
+    }
+
+    default ListBuilder<T> listBuilder() {
+        return new ListBuilder<>(this);
+    }
+
+    final class MapBuilder<T> {
+        private final CodecOps<T> ops;
+        private final Map<String, T> map;
+
+        public MapBuilder(CodecOps<T> ops) {
+            this.ops = ops;
+            this.map = new LinkedHashMap<>();
+        }
+
+        public MapBuilder<T> put(String key, T value) {
+            if (map.putIfAbsent(key, value) != null) {
+                throw new IllegalArgumentException("Key already exists: " + key);
+            }
+            return this;
+        }
+
+        public T build() {
+            return ops.createMap(map);
+        }
+    }
+
+    final class ListBuilder<T> {
+        private final CodecOps<T> ops;
+        private final List<T> list;
+
+        public ListBuilder(CodecOps<T> ops) {
+            this.ops = ops;
+            this.list = new java.util.ArrayList<>();
+        }
+
+        public ListBuilder<T> add(T value) {
+            list.add(value);
+            return this;
+        }
+
+        public T build() {
+            return ops.createList(list);
+        }
     }
 }

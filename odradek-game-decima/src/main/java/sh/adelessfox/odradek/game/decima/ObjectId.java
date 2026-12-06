@@ -1,6 +1,11 @@
 package sh.adelessfox.odradek.game.decima;
 
-public record ObjectId(int groupId, int objectIndex) implements Comparable<ObjectId>{
+import sh.adelessfox.odradek.serialization.Codec;
+import sh.adelessfox.odradek.serialization.Codecs;
+
+public record ObjectId(int groupId, int objectIndex) implements Comparable<ObjectId> {
+    public static final Codec<ObjectId> CODEC = Codecs.STRING.map(ObjectId::valueOf, ObjectId::toString);
+
     public static ObjectId valueOf(String value) {
         var parts = value.split(":");
         if (parts.length != 2) {

@@ -4,7 +4,4 @@ module odradek.settings {
     requires org.slf4j;
 
     exports sh.adelessfox.odradek.settings;
-    exports sh.adelessfox.odradek.settings.gson;
-
-    uses sh.adelessfox.odradek.settings.gson.GsonAdapterProvider;
 }

@@ -19,6 +19,11 @@ public final class JsonOps implements CodecOps<JsonElement> {
     }
 
     @Override
+    public boolean isEmpty(JsonElement input) {
+        return input.isJsonNull();
+    }
+
+    @Override
     public JsonElement create(Number value) {
         return new JsonPrimitive(value);
     }
@@ -69,15 +74,23 @@ public final class JsonOps implements CodecOps<JsonElement> {
     }
 
     @Override
+    public boolean isMap(JsonElement input) {
+        return input.isJsonObject();
+    }
+
+    @Override
     public Stream<JsonElement> getListElements(JsonElement input) {
         var array = input.getAsJsonArray();
         return StreamSupport.stream(array.spliterator(), false);
     }
 
     @Override
+    public boolean isList(JsonElement input) {
+        return input.isJsonArray();
+    }
+
+    @Override
     public JsonElement copy(JsonElement value) {
         return value.deepCopy();
     }
-
-
 }

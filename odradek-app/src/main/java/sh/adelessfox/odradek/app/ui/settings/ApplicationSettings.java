@@ -2,10 +2,11 @@ package sh.adelessfox.odradek.app.ui.settings;
 
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLightLaf;
-import com.google.gson.annotations.JsonAdapter;
-import sh.adelessfox.odradek.app.ui.settings.adapters.EditorStateAdapter;
 import sh.adelessfox.odradek.game.decima.ObjectId;
+import sh.adelessfox.odradek.serialization.Codec;
 import sh.adelessfox.odradek.serialization.CodecPayload;
+import sh.adelessfox.odradek.serialization.Codecs;
+import sh.adelessfox.odradek.serialization.RecordCodecBuilder;
 import sh.adelessfox.odradek.settings.SettingsKey;
 import sh.adelessfox.odradek.ui.components.Splitter;
 import sh.adelessfox.odradek.ui.tools.ToolState;
@@ -17,40 +18,48 @@ import java.util.function.Supplier;
 
 public final class ApplicationSettings {
     public static final SettingsKey<Optional<WindowState>> WINDOW =
-        SettingsKey.optionalOf("window", WindowState.class);
+        SettingsKey.optionalOf("window", WindowState.CODEC);
 
     public static final SettingsKey<Optional<ToolState>> TOOLS =
-        SettingsKey.optionalOf("tools", ToolState.class);
+        SettingsKey.optionalOf("tools", ToolState.CODEC);
 
     public static final SettingsKey<Optional<EditorState>> EDITORS =
-        SettingsKey.optionalOf("editors", EditorState.class);
+        SettingsKey.optionalOf("editors", EditorState.CODEC);
 
     public static final SettingsKey<Theme> THEME =
-        SettingsKey.of("theme", Theme.class, () -> Theme.LIGHT);
+        SettingsKey.of("theme", Codecs.enumOf(Theme.class), () -> Theme.LIGHT);
 
     public static final SettingsKey<Boolean> GRADIENT_BACKGROUND =
-        SettingsKey.of("gradientBackground", Boolean.class, () -> true);
+        SettingsKey.of("gradientBackground", Codecs.BOOLEAN, () -> true);
 
     public static final SettingsKey<Boolean> SHOW_OBJECT_PREVIEW =
-        SettingsKey.of("showObjectPreview", Boolean.class, () -> true);
+        SettingsKey.of("showObjectPreview", Codecs.BOOLEAN, () -> true);
 
     public static final SettingsKey<Boolean> SHOW_OBJECT_TYPE_INFORMATION =
-        SettingsKey.of("showObjectTypeInformation", Boolean.class, () -> false);
+        SettingsKey.of("showObjectTypeInformation", Codecs.BOOLEAN, () -> false);
 
     public static final SettingsKey<Boolean> GETTING_STARTED_SHOWN =
-        SettingsKey.of("gettingStartedShown", Boolean.class, () -> false);
+        SettingsKey.of("gettingStartedShown", Codecs.BOOLEAN, () -> false);
 
     public static final SettingsKey<Boolean> SHOW_GETTING_STARTED_ON_STARTUP =
-        SettingsKey.of("showGettingStartedOnStartup", Boolean.class, () -> false);
+        SettingsKey.of("showGettingStartedOnStartup", Codecs.BOOLEAN, () -> false);
 
     private ApplicationSettings() {
     }
 
     public record WindowState(int x, int y, int width, int height, boolean maximized) {
+        static final Codec<WindowState> CODEC = RecordCodecBuilder.<WindowState>of()
+            .field("x", WindowState::x, Codecs.INT)
+            .field("y", WindowState::y, Codecs.INT)
+            .field("width", WindowState::width, Codecs.INT)
+            .field("height", WindowState::height, Codecs.INT)
+            .field("maximized", WindowState::maximized, Codecs.BOOLEAN)
+            .build(WindowState::new);
     }
 
-    @JsonAdapter(EditorStateAdapter.class)
     public sealed interface EditorState {
+        Codec<EditorState> CODEC = new EditorStateCodec();
+
         /** A split container with two child containers. */
         record Split(
             EditorState left,
@@ -62,10 +71,16 @@ public final class ApplicationSettings {
 
         /** A stack with a list of editors. */
         record Leaf(List<Editor> editors, int selection) implements EditorState {
+            public Leaf {
+                editors = List.copyOf(editors);
+            }
         }
 
         /** A single editor with a history of opened objects. */
         record Editor(List<Entry> history, int selection) {
+            public Editor {
+                history = List.copyOf(history);
+            }
         }
 
         /** An object's opaque editor state, owned by this snapshot. */
