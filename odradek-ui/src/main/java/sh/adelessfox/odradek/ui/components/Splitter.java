@@ -4,6 +4,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.function.Function;
 
 public final class Splitter extends JComponent {
     public enum Orientation {
@@ -213,24 +214,27 @@ public final class Splitter extends JComponent {
                     return;
                 }
 
-                double weight;
-                if (splitter.getOrientation() == Orientation.HORIZONTAL) {
-                    var delta = e.getPoint().x - origin.x;
-                    var location = getX() + delta;
-                    weight = (double) location / (splitter.getWidth() - getPreferredSize().width);
-                } else {
-                    var delta = e.getPoint().y - origin.y;
-                    var location = getY() + delta;
-                    weight = (double) location / (splitter.getHeight() - getPreferredSize().height);
+                var first = splitter.getFirstComponent().getMinimumSize();
+                var second = splitter.getSecondComponent().getMinimumSize();
+
+                boolean horizontal = splitter.getOrientation() == Orientation.HORIZONTAL;
+                int requested = horizontal ? getX() + e.getX() - origin.x : getY() + e.getY() - origin.y;
+                int available = (horizontal ? splitter.getWidth() : splitter.getHeight()) - splitter.dividerSize;
+                int lower = horizontal ? first.width : first.height;
+                int upper = available - (horizontal ? second.width : second.height);
+
+                if (available <= 0 || lower > upper) {
+                    return;
                 }
 
-                splitter.setDividerLocation(Math.clamp(weight, 0.0, 1.0));
+                int location = Math.clamp(requested, lower, upper);
+                splitter.setDividerLocation((double) location / available);
             }
         }
     }
 
     private static class SplitterLayoutManager implements LayoutManager {
-        private int lastSplitterSize;
+        private int lastAvailableSize;
 
         @Override
         public void addLayoutComponent(String name, Component comp) {
@@ -244,12 +248,12 @@ public final class Splitter extends JComponent {
 
         @Override
         public Dimension preferredLayoutSize(Container parent) {
-            return minimumLayoutSize(parent);
+            return layoutSize((Splitter) parent, Component::getPreferredSize);
         }
 
         @Override
         public Dimension minimumLayoutSize(Container parent) {
-            return new Dimension(10, 10);
+            return layoutSize((Splitter) parent, Component::getMinimumSize);
         }
 
         @Override
@@ -267,12 +271,12 @@ public final class Splitter extends JComponent {
             } else if (firstComponent == null || secondComponent == null) {
                 // only one component; layout it to fill the whole area
                 var child = firstComponent != null ? firstComponent : secondComponent;
-                child.setBounds(0, 0, parent.getWidth(), parent.getHeight());
+                child.setBounds(0, 0, splitter.getWidth(), splitter.getHeight());
                 divider.setBounds(0, 0, 0, 0);
             } else {
                 // both components are present; layout them with a splitter in between
-                int totalWidth = parent.getWidth();
-                int totalHeight = parent.getHeight();
+                int totalWidth = splitter.getWidth();
+                int totalHeight = splitter.getHeight();
 
                 if (splitter.getOrientation() == Orientation.HORIZONTAL) {
                     updateLocation(totalWidth, splitter);
@@ -296,24 +300,72 @@ public final class Splitter extends JComponent {
             }
         }
 
+        private static Dimension layoutSize(Splitter splitter, Function<Component, Dimension> measure) {
+            var dimension = new Dimension();
+            if (splitter.orientation == Orientation.HORIZONTAL) {
+                dimension.width = splitter.dividerSize;
+                if (splitter.firstComponent != null) {
+                    var firstSize = measure.apply(splitter.firstComponent);
+                    dimension.width += firstSize.width;
+                    dimension.height = Math.max(dimension.height, firstSize.height);
+                }
+                if (splitter.secondComponent != null) {
+                    var secondSize = measure.apply(splitter.secondComponent);
+                    dimension.width += secondSize.width;
+                    dimension.height = Math.max(dimension.height, secondSize.height);
+                }
+            } else {
+                dimension.height = splitter.dividerSize;
+                if (splitter.firstComponent != null) {
+                    var firstSize = measure.apply(splitter.firstComponent);
+                    dimension.height += firstSize.height;
+                    dimension.width = Math.max(dimension.width, firstSize.width);
+                }
+                if (splitter.secondComponent != null) {
+                    var secondSize = measure.apply(splitter.secondComponent);
+                    dimension.height += secondSize.height;
+                    dimension.width = Math.max(dimension.width, secondSize.width);
+                }
+            }
+            return dimension;
+        }
+
         private int computeFirstComponentSize(int totalSize, Splitter splitter) {
-            return (int) (splitter.getDividerLocation() * (totalSize - splitter.dividerSize));
+            int available = Math.max(0, totalSize - splitter.dividerSize);
+            int preferred = (int) Math.round(splitter.getDividerLocation() * available);
+
+            var first = splitter.getFirstComponent().getMinimumSize();
+            var second = splitter.getSecondComponent().getMinimumSize();
+
+            boolean horizontal = splitter.getOrientation() == Orientation.HORIZONTAL;
+            int lower = horizontal ? first.width : first.height;
+            int upper = available - (horizontal ? second.width : second.height);
+
+            if (lower <= upper) {
+                return Math.clamp(preferred, lower, upper);
+            } else {
+                return Math.clamp(preferred, upper, lower);
+            }
         }
 
         private int computeSecondComponentSize(int totalSize, int firstSize, Splitter splitter) {
-            return totalSize - firstSize - splitter.dividerSize;
+            return Math.max(0, totalSize - splitter.dividerSize) - firstSize;
         }
 
         private void updateLocation(int totalSize, Splitter splitter) {
-            if (lastSplitterSize == 0) {
-                lastSplitterSize = totalSize;
-            } else if (totalSize != lastSplitterSize) {
-                int delta = lastSplitterSize - totalSize;
-                var oldLocation = lastSplitterSize * splitter.getDividerLocation();
-                var newLocation = (oldLocation - delta * splitter.getResizeWeight()) / totalSize;
-                splitter.setDividerLocation(Math.clamp(newLocation, 0.0, 1.0));
-                lastSplitterSize = totalSize;
+            int available = totalSize - splitter.dividerSize;
+            if (available <= 0) {
+                return;
             }
+
+            int previous = lastAvailableSize;
+            lastAvailableSize = available;
+            if (previous == 0 || previous == available) {
+                return;
+            }
+
+            double firstSize = previous * splitter.getDividerLocation() + (available - previous) * splitter.getResizeWeight();
+            splitter.setDividerLocation(Math.clamp(firstSize / available, 0.0, 1.0));
         }
     }
 }
