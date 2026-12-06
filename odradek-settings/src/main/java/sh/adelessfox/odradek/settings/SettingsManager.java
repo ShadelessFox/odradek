@@ -35,6 +35,7 @@ public final class SettingsManager implements Settings, AutoCloseable {
     private static final Gson GSON = new GsonBuilder()
         .setPrettyPrinting()
         .serializeNulls()
+        .disableHtmlEscaping()
         .create();
 
     private final Path path;

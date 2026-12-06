@@ -25,6 +25,9 @@ public final class JsonOps implements CodecOps<JsonElement> {
 
     @Override
     public JsonElement create(Number value) {
+        if ((value instanceof Double || value instanceof Float) && !Double.isFinite(value.doubleValue())) {
+            throw new IllegalArgumentException("JSON numbers must be finite: " + value);
+        }
         return new JsonPrimitive(value);
     }
 
@@ -59,7 +62,10 @@ public final class JsonOps implements CodecOps<JsonElement> {
 
     @Override
     public boolean getBoolean(JsonElement input) {
-        return input.getAsBoolean();
+        if (input instanceof JsonPrimitive primitive && primitive.isBoolean()) {
+            return primitive.getAsBoolean();
+        }
+        throw new IllegalArgumentException("Expected a JSON boolean: " + input);
     }
 
     @Override
