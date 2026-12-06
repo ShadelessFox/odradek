@@ -20,6 +20,6 @@ public final class CodecPayloadTypeAdapter
 
     @Override
     public JsonElement serialize(CodecPayload<?> src, Type typeOfSrc, JsonSerializationContext context) {
-        return src.convertTo(JsonOps.INSTANCE).value();
+        return JsonOps.INSTANCE.unwrap(src.convertTo(JsonOps.INSTANCE));
     }
 }

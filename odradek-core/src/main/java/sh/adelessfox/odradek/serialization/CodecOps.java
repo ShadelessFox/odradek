@@ -53,7 +53,7 @@ public interface CodecOps<T> {
     Stream<T> getListElements(T input);
 
     default CodecPayload<T> wrap(T value) {
-        return new CodecPayload<>(this, value);
+        return new CodecPayload<>(this, copy(value));
     }
 
     default T unwrap(CodecPayload<?> payload) {
@@ -61,7 +61,7 @@ public interface CodecOps<T> {
             throw new IllegalArgumentException("Payload belongs to different codec ops");
         }
         @SuppressWarnings("unchecked")
-        var value = (T) payload.value();
+        var value = (T) payload.copyValue();
         return value;
     }
 
