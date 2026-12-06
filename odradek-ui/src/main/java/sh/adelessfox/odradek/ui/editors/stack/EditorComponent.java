@@ -1,5 +1,7 @@
 package sh.adelessfox.odradek.ui.editors.stack;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import sh.adelessfox.odradek.serialization.CodecOps;
 import sh.adelessfox.odradek.serialization.CodecPayload;
 import sh.adelessfox.odradek.serialization.Stateful;
@@ -11,6 +13,8 @@ import java.awt.*;
 import java.util.Optional;
 
 final class EditorComponent extends JComponent {
+    private static final Logger log = LoggerFactory.getLogger(EditorComponent.class);
+
     final Editor editor;
     final Editor.Provider provider;
     final CodecOps<?> ops;
@@ -28,8 +32,15 @@ final class EditorComponent extends JComponent {
         if (!hasComponent()) {
             setComponent(editor.createComponent());
             if (editor instanceof Stateful<?> stateful) {
-                pendingState.ifPresent(state -> restoreState(stateful, state));
+                var state = pendingState;
                 pendingState = Optional.empty();
+                state.ifPresent(payload -> {
+                    try {
+                        restoreState(stateful, payload);
+                    } catch (Exception e) {
+                        log.warn("Unable to restore state for editor {}", editor.getClass().getName(), e);
+                    }
+                });
             }
         }
     }
@@ -59,10 +70,6 @@ final class EditorComponent extends JComponent {
 
     void setComponent(JComponent component) {
         setComponent(component, BorderLayout.CENTER);
-    }
-
-    void setPendingState(Optional<CodecPayload<?>> state) {
-        pendingState = state;
     }
 
     private void setComponent(JComponent component, Object constraint) {

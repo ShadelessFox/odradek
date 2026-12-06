@@ -40,7 +40,9 @@ public final class EditorStateAdapter implements JsonSerializer<EditorState>, Js
                             } else {
                                 var item = entry.getAsJsonObject();
                                 var id = context.<ObjectId>deserialize(item.get("objectId"), ObjectId.class);
-                                Optional<CodecPayload<?>> state = Optional.ofNullable(item.get("state")).map(JsonOps.INSTANCE::wrap);
+                                Optional<CodecPayload<?>> state = Optional.ofNullable(item.get("state"))
+                                    .filter(value -> !value.isJsonNull())
+                                    .map(JsonOps.INSTANCE::wrap);
                                 history.add(new EditorState.Entry(id, state));
                             }
                         }

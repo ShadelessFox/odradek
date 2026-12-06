@@ -17,6 +17,7 @@ import sh.adelessfox.odradek.event.DefaultEventBus;
 import sh.adelessfox.odradek.event.EventBus;
 import sh.adelessfox.odradek.game.Game;
 import sh.adelessfox.odradek.game.decima.DecimaGame;
+import sh.adelessfox.odradek.serialization.json.JsonOps;
 import sh.adelessfox.odradek.settings.Settings;
 import sh.adelessfox.odradek.settings.SettingsEvent;
 import sh.adelessfox.odradek.settings.SettingsManager;
@@ -62,7 +63,7 @@ public final class Application {
         var theme = settings.get(ApplicationSettings.THEME).value();
         setTheme(theme);
 
-        var editors = new EditorStackManager(context);
+        var editors = new EditorStackManager(context, JsonOps.INSTANCE);
         context.put(DataKeys.EDITOR_MANAGER, editors);
 
         var bookmarks = new BookmarkRepository(settings, events);
