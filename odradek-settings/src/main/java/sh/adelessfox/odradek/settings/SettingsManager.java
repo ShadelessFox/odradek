@@ -1,7 +1,6 @@
 package sh.adelessfox.odradek.settings;
 
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.slf4j.Logger;
@@ -14,10 +13,16 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.*;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /**
  * Manages settings, providing methods to retrieve and modify settings values.
@@ -26,53 +31,56 @@ import java.util.concurrent.TimeUnit;
  */
 public final class SettingsManager implements Settings, AutoCloseable {
     private static final Logger log = LoggerFactory.getLogger(SettingsManager.class);
+    private static final Gson GSON = GsonAdapterProvider.createGson();
 
     private final Path path;
     private final EventBus eventBus;
-    private final Gson gson;
+    private final Consumer<Runnable> eventDispatcher;
     private final JsonObject document;
     private final Map<String, Entry<?>> entries = new HashMap<>();
-    private ScheduledExecutorService autoSaveExecutor;
+    private ExecutorService autoSaveExecutor;
     private boolean closed;
 
-    public SettingsManager(Path path, EventBus eventBus) {
-        this(path, eventBus, true);
+    public SettingsManager(
+        Path path,
+        EventBus eventBus,
+        Optional<Duration> saveInterval
+    ) {
+        this(path, eventBus, Runnable::run, saveInterval);
     }
 
-    SettingsManager(Path path, EventBus eventBus, boolean autoSave) {
+    public SettingsManager(
+        Path path,
+        EventBus eventBus,
+        Consumer<Runnable> eventDispatcher,
+        Optional<Duration> saveInterval
+    ) {
         this.path = path;
         this.eventBus = eventBus;
-        this.gson = createGson();
-        this.document = load(path, gson).orElseGet(JsonObject::new);
+        this.eventDispatcher = eventDispatcher;
+        this.document = load(path).orElseGet(JsonObject::new);
 
         try {
-            eventBus.publish(new SettingsEvent.AfterLoad(this));
-
-            synchronized (this) {
-                // AfterLoad callbacks may close the manager before construction completes
-                if (autoSave && !closed) {
-                    autoSaveExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
-                        var thread = new Thread(r);
-                        thread.setName("Odradek Settings Saver");
-                        return thread;
-                    });
-                    autoSaveExecutor.scheduleAtFixedRate(this::save, 5, 5, TimeUnit.MINUTES);
-                }
-            }
-        } catch (RuntimeException | Error e) {
+            dispatchEvent(new SettingsEvent.AfterLoad(this));
+        } catch (Exception e) {
             close();
             throw e;
+        }
+
+        if (saveInterval.isPresent() && !closed) {
+            autoSaveExecutor = createAutoSaveExecutor(saveInterval.orElseThrow(), this::save);
         }
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public synchronized <T> Setting<T> get(SettingsKey<T> key) {
-        var entry = entries.computeIfAbsent(key.name(), _ -> {
-            var value = read(key);
-            var setting = new MutableSetting<>(key, value);
-            return new Entry<>(key, setting);
-        });
+        var entry = entries.computeIfAbsent(
+            key.name(), _ -> {
+                var value = read(key);
+                var setting = new MutableSetting<>(key, value);
+                return new Entry<>(key, setting);
+            });
         if (!entry.key.type().equals(key.type())) {
             throw new IllegalArgumentException(
                 "Settings key '" + key.name() + "' is already registered with type " + entry.key.type());
@@ -86,30 +94,19 @@ public final class SettingsManager implements Settings, AutoCloseable {
             return key.createDefault();
         }
         try {
-            return gson.fromJson(json, key.type());
+            return GSON.fromJson(json, key.type());
         } catch (Exception e) {
             log.error("Error while reading setting '{}'", key.name(), e);
             return key.createDefault();
         }
     }
 
-    private static Gson createGson() {
-        var builder = new GsonBuilder()
-            .setPrettyPrinting()
-            .serializeNulls();
-        ServiceLoader.load(GsonAdapterProvider.class).stream()
-            .map(ServiceLoader.Provider::get)
-            .sorted(Comparator.comparingInt(GsonAdapterProvider::order))
-            .forEach(provider -> provider.configure(builder));
-        return builder.create();
-    }
-
-    private static Optional<JsonObject> load(Path path, Gson gson) {
+    private static Optional<JsonObject> load(Path path) {
         if (!Files.exists(path)) {
             return Optional.empty();
         }
         try (var reader = Files.newBufferedReader(path)) {
-            return Optional.ofNullable(gson.fromJson(reader, JsonObject.class));
+            return Optional.ofNullable(GSON.fromJson(reader, JsonObject.class));
         } catch (Exception e) {
             log.error("Error while loading settings", e);
             return Optional.empty();
@@ -119,16 +116,30 @@ public final class SettingsManager implements Settings, AutoCloseable {
     /**
      * Publishes {@link SettingsEvent.BeforeSave} and writes settings unless already closed.
      */
-    public synchronized void save() {
+    public void save() {
+        captureSnapshot();
+        saveSnapshot();
+    }
+
+    /**
+     * Refreshes settings from listeners without writing to disk
+     */
+    public void captureSnapshot() {
         if (closed) {
             return;
         }
-        eventBus.publish(new SettingsEvent.BeforeSave(this));
+        dispatchEvent(new SettingsEvent.BeforeSave(this));
+    }
+
+    /**
+     * Writes previously captured settings without invoking listeners.
+     */
+    public synchronized void saveSnapshot() {
         if (closed) {
             return;
         }
         for (var entry : entries.values()) {
-            document.add(entry.key.name(), entry.toJson(gson));
+            document.add(entry.key.name(), entry.toJson());
         }
         try {
             Files.createDirectories(path.getParent());
@@ -136,7 +147,7 @@ public final class SettingsManager implements Settings, AutoCloseable {
                 Files.copy(path, path.resolveSibling(path.getFileName() + ".bak"), StandardCopyOption.REPLACE_EXISTING);
             }
             try (BufferedWriter writer = Files.newBufferedWriter(path)) {
-                gson.toJson(document, writer);
+                GSON.toJson(document, writer);
             }
         } catch (IOException e) {
             log.error("Error while saving settings", e);
@@ -156,12 +167,40 @@ public final class SettingsManager implements Settings, AutoCloseable {
         if (autoSaveExecutor != null) {
             // Do not wait for termination: a queued save may be waiting for this monitor.
             autoSaveExecutor.shutdownNow();
+            autoSaveExecutor = null;
         }
     }
 
+    private void dispatchEvent(SettingsEvent event) {
+        eventDispatcher.accept(() -> {
+            if (!closed) {
+                eventBus.publish(event);
+            }
+        });
+    }
+
+    private ExecutorService createAutoSaveExecutor(Duration interval, Runnable onSave) {
+        Runnable autoSave = () -> {
+            try {
+                onSave.run();
+            } catch (Exception e) {
+                log.error("Failed to autosave settings", e);
+            }
+        };
+        ThreadFactory threadFactory = r -> {
+            var thread = new Thread(r);
+            thread.setName("Odradek Settings Saver");
+            return thread;
+        };
+        var millis = interval.toMillis();
+        var executor = Executors.newSingleThreadScheduledExecutor(threadFactory);
+        executor.scheduleAtFixedRate(autoSave, millis, millis, TimeUnit.MILLISECONDS);
+        return executor;
+    }
+
     private record Entry<T>(SettingsKey<T> key, MutableSetting<T> setting) {
-        JsonElement toJson(Gson gson) {
-            return gson.toJsonTree(setting.value(), key.type());
+        JsonElement toJson() {
+            return GSON.toJsonTree(setting.value(), key.type());
         }
     }
 

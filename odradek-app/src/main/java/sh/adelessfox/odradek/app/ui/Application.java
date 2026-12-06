@@ -28,7 +28,11 @@ import sh.adelessfox.odradek.ui.data.DataKeys;
 import sh.adelessfox.odradek.ui.editors.stack.EditorStackManager;
 
 import javax.swing.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.time.Duration;
 import java.util.Optional;
 
 public final class Application {
@@ -52,7 +56,11 @@ public final class Application {
 
     private static void run(DecimaGame game, ApplicationParameters params) {
         var events = new DefaultEventBus();
-        var settings = new SettingsManager(params.configPath().resolve("settings.json"), events);
+        var settings = new SettingsManager(
+            params.configPath().resolve("settings.json"),
+            events,
+            Application::runOnEdtAndWait,
+            Optional.of(Duration.ofMinutes(5)));
 
         var context = new DataContext();
         context.put(ApplicationDataKeys.CONFIG_PATH, params.configPath());
@@ -72,10 +80,9 @@ public final class Application {
         var frame = new JFrame();
         var view = new MainView(editors, events, context);
         var presenter = new MainPresenter(editors, view, events, game);
-        configureFrame(frame, presenter, context, events, params);
-        frame.setVisible(true);
-
+        configureFrame(frame, presenter, context, events, params, settings);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> shutdown(settings, bookmarks, game), "Odradek Shutdown"));
+        frame.setVisible(true);
 
         SwingUtilities.invokeLater(() -> {
             if (frame.isShowing() && OnboardingDialog.shouldShowOnStartup(settings)) {
@@ -89,7 +96,8 @@ public final class Application {
         MainPresenter presenter,
         DataContext context,
         EventBus events,
-        ApplicationParameters params
+        ApplicationParameters params,
+        SettingsManager settings
     ) {
         frame.setContentPane(presenter.getRoot());
         frame.setTitle("Odradek - " + params.sourcePath());
@@ -97,13 +105,21 @@ public final class Application {
         frame.setSize(1280, 720);
         frame.setLocationRelativeTo(null);
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        frame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                try {
+                    settings.captureSnapshot();
+                } catch (RuntimeException failure) {
+                    log.error("Failed to capture settings before closing", failure);
+                }
+            }
+        });
 
         var rootPane = frame.getRootPane();
         DataContexts.putDataContext(rootPane, context);
         Actions.installMenuBar(rootPane, MainMenu.ID, DataContexts.focusedComponent(context));
         JOptionPane.setRootFrame(frame);
-
-        var settings = context.require(ApplicationDataKeys.SETTINGS);
         FrameBackgroundPainter.setEnabled(rootPane, settings.get(ApplicationSettings.GRADIENT_BACKGROUND).value());
 
         events.subscribe(MainEvent.class, event -> {
@@ -130,13 +146,27 @@ public final class Application {
         FlatLaf.updateUI();
     }
 
-    private static void shutdown(SettingsManager settings, BookmarkRepository bookmarks, Game game) {
+    private static void runOnEdtAndWait(Runnable task) {
+        if (SwingUtilities.isEventDispatchThread()) {
+            task.run();
+            return;
+        }
         try {
-            settings.save();
+            SwingUtilities.invokeAndWait(task);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while capturing settings", e);
+        } catch (InvocationTargetException e) {
+            throw new IllegalStateException("Failed to capture settings on the EDT", e.getCause());
+        }
+    }
+
+    private static void shutdown(SettingsManager settings, BookmarkRepository bookmarks, Game game) {
+        try (settings) {
+            settings.saveSnapshot();
         } catch (RuntimeException failure) {
             log.error("Failed to save settings", failure);
         }
-        settings.close();
         bookmarks.close();
         try {
             game.close();

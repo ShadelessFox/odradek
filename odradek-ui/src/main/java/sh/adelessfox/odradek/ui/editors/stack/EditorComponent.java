@@ -48,7 +48,11 @@ final class EditorComponent extends JComponent {
     EditorManager.HistoryEntry snapshot() {
         var state = pendingState;
         if (hasComponent() && editor instanceof Stateful<?> stateful) {
-            state = Optional.of(saveState(stateful, ops));
+            try {
+                state = Optional.of(saveState(stateful, ops));
+            } catch (RuntimeException e) {
+                log.warn("Unable to save state for editor {}", editor.getClass().getName(), e);
+            }
         }
         return new EditorManager.HistoryEntry(editor.getInput(), state);
     }
