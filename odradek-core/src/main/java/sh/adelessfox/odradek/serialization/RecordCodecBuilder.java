@@ -6,11 +6,9 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * An immutable builder for record codecs of up to 5 fields.
- *
- * @param <T> the record type
+ * Creates immutable builders for record codecs of up to 5 fields.
  */
-public abstract sealed class RecordCodecBuilder<T> {
+public final class RecordCodecBuilder {
     private RecordCodecBuilder() {
     }
 
@@ -21,7 +19,7 @@ public abstract sealed class RecordCodecBuilder<T> {
     /**
      * @hidden
      */
-    public static final class Fields0<T> extends RecordCodecBuilder<T> {
+    public static final class Fields0<T> {
         private Fields0() {
         }
 
@@ -35,7 +33,7 @@ public abstract sealed class RecordCodecBuilder<T> {
     /**
      * @hidden
      */
-    public static final class Fields1<T, F0> extends RecordCodecBuilder<T> {
+    public static final class Fields1<T, F0> {
         private final RecordCodec.Field<T, F0> f0;
 
         private Fields1(RecordCodec.Field<T, F0> f0) {
@@ -64,7 +62,7 @@ public abstract sealed class RecordCodecBuilder<T> {
     /**
      * @hidden
      */
-    public static final class Fields2<T, F0, F1> extends RecordCodecBuilder<T> {
+    public static final class Fields2<T, F0, F1> {
         private final RecordCodec.Field<T, F0> f0;
 
         private final RecordCodec.Field<T, F1> f1;
@@ -97,7 +95,7 @@ public abstract sealed class RecordCodecBuilder<T> {
     /**
      * @hidden
      */
-    public static final class Fields3<T, F0, F1, F2> extends RecordCodecBuilder<T> {
+    public static final class Fields3<T, F0, F1, F2> {
         private final RecordCodec.Field<T, F0> f0;
 
         private final RecordCodec.Field<T, F1> f1;
@@ -135,7 +133,7 @@ public abstract sealed class RecordCodecBuilder<T> {
     /**
      * @hidden
      */
-    public static final class Fields4<T, F0, F1, F2, F3> extends RecordCodecBuilder<T> {
+    public static final class Fields4<T, F0, F1, F2, F3> {
         private final RecordCodec.Field<T, F0> f0;
 
         private final RecordCodec.Field<T, F1> f1;
@@ -177,7 +175,7 @@ public abstract sealed class RecordCodecBuilder<T> {
     /**
      * @hidden
      */
-    public static final class Fields5<T, F0, F1, F2, F3, F4> extends RecordCodecBuilder<T> {
+    public static final class Fields5<T, F0, F1, F2, F3, F4> {
         private final RecordCodec.Field<T, F0> f0;
 
         private final RecordCodec.Field<T, F1> f1;

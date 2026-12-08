@@ -31,9 +31,8 @@ public final class GenerateRecordCodecBuilder {
 
     static JavaFile generate() {
         var builder = TypeSpec.classBuilder(BUILDER)
-            .addJavadoc("An immutable builder for record codecs of up to $L fields.\n\n@param <T> the record type\n", MAX_FIELDS)
-            .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT, Modifier.SEALED)
-            .addTypeVariable(T)
+            .addJavadoc("Creates immutable builders for record codecs of up to $L fields.\n", MAX_FIELDS)
+            .addModifiers(Modifier.PUBLIC, Modifier.FINAL)
             .addMethod(MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE).build())
             .addMethod(MethodSpec.methodBuilder("of")
                 .addModifiers(Modifier.PUBLIC, Modifier.STATIC)
@@ -60,8 +59,7 @@ public final class GenerateRecordCodecBuilder {
             .addJavadoc("@hidden\n")
             .addModifiers(Modifier.PUBLIC, Modifier.STATIC, Modifier.FINAL)
             .addTypeVariable(T)
-            .addTypeVariables(fieldTypes(arity))
-            .superclass(ParameterizedTypeName.get(BUILDER, T));
+            .addTypeVariables(fieldTypes(arity));
         var constructor = MethodSpec.constructorBuilder().addModifiers(Modifier.PRIVATE);
         for (int i = 0; i < arity; i++) {
             var name = fieldName(i);
