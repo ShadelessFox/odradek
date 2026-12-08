@@ -44,7 +44,7 @@ public final class SettingsManager implements Settings, AutoCloseable {
     private final JsonObject document;
     private final Map<String, Entry<?>> entries = new HashMap<>();
     private ExecutorService autoSaveExecutor;
-    private boolean closed;
+    private volatile boolean closed;
 
     public SettingsManager(
         Path path,
@@ -72,8 +72,11 @@ public final class SettingsManager implements Settings, AutoCloseable {
             throw e;
         }
 
-        if (saveInterval.isPresent() && !closed) {
-            autoSaveExecutor = createAutoSaveExecutor(saveInterval.orElseThrow(), this::save);
+        synchronized (this) {
+            // AfterLoad listeners can close the manager before startup completes
+            if (saveInterval.isPresent() && !closed) {
+                autoSaveExecutor = createAutoSaveExecutor(saveInterval.orElseThrow(), this::save);
+            }
         }
     }
 
