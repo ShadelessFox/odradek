@@ -16,14 +16,12 @@ final class EditorComponent extends JComponent {
     private static final Logger log = LoggerFactory.getLogger(EditorComponent.class);
 
     final Editor editor;
-    final Editor.Provider provider;
     final CodecOps<?> ops;
 
     Optional<CodecPayload<?>> pendingState = Optional.empty();
 
-    public EditorComponent(Editor editor, Editor.Provider provider, CodecOps<?> ops) {
+    public EditorComponent(Editor editor, CodecOps<?> ops) {
         this.editor = editor;
-        this.provider = provider;
         this.ops = ops;
         setLayout(new BorderLayout());
     }

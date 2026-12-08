@@ -315,7 +315,7 @@ public final class EditorStackManager implements EditorManager {
 
         for (Editor.Provider provider : providers) {
             try {
-                return new EditorComponent(provider.createEditor(input, sharedSite), provider, ops);
+                return new EditorComponent(provider.createEditor(input, sharedSite), ops);
             } catch (Exception e) {
                 exception = e;
             }
