@@ -301,27 +301,32 @@ public final class Splitter extends JComponent {
         }
 
         private static Dimension layoutSize(Splitter splitter, Function<Component, Dimension> measure) {
+            boolean hasFirst = splitter.firstComponent != null;
+            boolean hasSecond = splitter.secondComponent != null;
+
             var dimension = new Dimension();
+            int dividerSize = hasFirst && hasSecond ? splitter.dividerSize : 0;
+
             if (splitter.orientation == Orientation.HORIZONTAL) {
-                dimension.width = splitter.dividerSize;
-                if (splitter.firstComponent != null) {
+                dimension.width = dividerSize;
+                if (hasFirst) {
                     var firstSize = measure.apply(splitter.firstComponent);
                     dimension.width += firstSize.width;
                     dimension.height = Math.max(dimension.height, firstSize.height);
                 }
-                if (splitter.secondComponent != null) {
+                if (hasSecond) {
                     var secondSize = measure.apply(splitter.secondComponent);
                     dimension.width += secondSize.width;
                     dimension.height = Math.max(dimension.height, secondSize.height);
                 }
             } else {
-                dimension.height = splitter.dividerSize;
-                if (splitter.firstComponent != null) {
+                dimension.height = dividerSize;
+                if (hasFirst) {
                     var firstSize = measure.apply(splitter.firstComponent);
                     dimension.height += firstSize.height;
                     dimension.width = Math.max(dimension.width, firstSize.width);
                 }
-                if (splitter.secondComponent != null) {
+                if (hasSecond) {
                     var secondSize = measure.apply(splitter.secondComponent);
                     dimension.height += secondSize.height;
                     dimension.width = Math.max(dimension.width, secondSize.width);
