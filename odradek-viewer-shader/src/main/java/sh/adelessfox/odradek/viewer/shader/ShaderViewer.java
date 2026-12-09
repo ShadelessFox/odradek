@@ -24,6 +24,11 @@ public record ShaderViewer(Shader shader, Game game) implements Viewer {
         }
 
         @Override
+        public String id() {
+            return "shader";
+        }
+
+        @Override
         public String name() {
             return "Shader";
         }

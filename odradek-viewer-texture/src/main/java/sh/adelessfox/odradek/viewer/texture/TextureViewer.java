@@ -30,6 +30,11 @@ public final class TextureViewer implements Viewer {
         }
 
         @Override
+        public String id() {
+            return "texture";
+        }
+
+        @Override
         public String name() {
             return "Texture";
         }

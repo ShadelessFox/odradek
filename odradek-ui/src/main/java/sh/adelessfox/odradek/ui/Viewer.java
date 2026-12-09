@@ -23,6 +23,8 @@ public interface Viewer extends Activable, Disposable {
     interface Provider<T> {
         Viewer create(T object, Game game, Optional<?> selection, DataContext parentContext);
 
+        String id();
+
         String name();
 
         default Optional<String> icon() {

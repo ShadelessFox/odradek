@@ -1,5 +1,6 @@
 package sh.adelessfox.odradek.app.ui.component.onboarding;
 
+import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 import sh.adelessfox.odradek.app.ui.settings.ApplicationSettings;
@@ -43,16 +44,16 @@ final class OnboardingPanel extends JPanel {
         sectionsPane.setBorder(LineBorder.of());
         add(sectionsPane, "grow");
 
-        heading.putClientProperty("FlatLaf.styleClass", "h1");
+        heading.putClientProperty(FlatClientProperties.STYLE_CLASS, "h1");
         content.setName("content");
         content.setContentType("text/html");
         content.setEditable(false);
         content.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, true);
         content.setFont(UIManager.getFont("Label.font"));
-        content.setMargin(new Insets(8, 8, 8, 8));
+        content.setMargin(new Insets(0, 0, 0, 0));
 
-        var page = new JPanel(new BorderLayout(0, UIScale.scale(8)));
-        page.add(heading, BorderLayout.NORTH);
+        var page = new JPanel(new MigLayout("ins panel,wrap", "[grow,fill]", "[][grow,fill]"));
+        page.add(heading);
         page.add(new JScrollPane(content));
         add(page, "grow,wrap");
 

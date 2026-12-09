@@ -46,10 +46,10 @@ final class EditorHistory extends JComponent {
     }
 
     EditorManager.History snapshot() {
-        var inputs = entries.stream()
-            .map(entry -> entry.editor.getInput())
+        var entries = this.entries.stream()
+            .map(EditorComponent::snapshot)
             .toList();
-        return new EditorManager.History(inputs, index);
+        return new EditorManager.History(entries, index);
     }
 
     JToolBar getNavigationToolBar() {
@@ -69,9 +69,13 @@ final class EditorHistory extends JComponent {
     void activate() {
         if (!active) {
             current().initialize();
-            active = true;
-            current().editor.activate();
+            activateCurrentEditor();
         }
+    }
+
+    private void activateCurrentEditor() {
+        active = true;
+        current().editor.activate();
     }
 
     void deactivate() {
@@ -92,7 +96,7 @@ final class EditorHistory extends JComponent {
         }
         entries.add(entry);
         cards.add(entry, Integer.toString(entries.size() - 1));
-        show(entries.size() - 1);
+        selectCard(entries.size() - 1);
     }
 
     void back() {
@@ -107,9 +111,9 @@ final class EditorHistory extends JComponent {
         int entryIndex = entries.indexOf(oldEntry);
         boolean selected = entryIndex == index;
         boolean wasActive = active;
-        boolean focused = selected && active && oldEntry.editor.isFocused();
+        boolean focused = selected && wasActive && oldEntry.editor.isFocused();
 
-        if (selected && active) {
+        if (selected && wasActive) {
             newEntry.initialize();
             deactivate();
         }
@@ -134,10 +138,14 @@ final class EditorHistory extends JComponent {
         if (newIndex < 0 || newIndex >= entries.size() || newIndex == index) {
             return;
         }
-        boolean wasActive = active;
-        if (wasActive) {
+        if (active) {
             entries.get(newIndex).initialize();
         }
+        selectCard(newIndex);
+    }
+
+    private void selectCard(int newIndex) {
+        boolean wasActive = active;
         deactivate();
         index = newIndex;
         showCurrentCard(wasActive, wasActive);
@@ -150,7 +158,7 @@ final class EditorHistory extends JComponent {
         entry.setVisible(true);
         cards.validate();
         if (activate) {
-            activate();
+            activateCurrentEditor();
         }
         if (focus) {
             entry.editor.setFocus();

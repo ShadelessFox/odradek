@@ -13,7 +13,6 @@ module odradek.app {
     requires odradek.core;
     requires odradek.game.decima;
     requires odradek.rtti;
-    requires odradek.settings;
     requires odradek.ui;
     requires org.slf4j;
 
@@ -48,10 +47,6 @@ module odradek.app {
     opens sh.adelessfox.odradek.app.cli to info.picocli;
     opens sh.adelessfox.odradek.app.ui to info.picocli;
     opens sh.adelessfox.odradek.app.ui.component.onboarding to com.google.gson;
-    opens sh.adelessfox.odradek.app.ui.settings to com.google.gson;
-    opens sh.adelessfox.odradek.app.ui.settings.adapters to com.google.gson;
-    opens sh.adelessfox.odradek.app.ui.tools.bookmarks.settings to com.google.gson;
-    opens sh.adelessfox.odradek.app.ui.tools.bookmarks.settings.adapters to com.google.gson;
 
     provides sh.adelessfox.odradek.ui.actions.Action with
         sh.adelessfox.odradek.app.ui.menu.main.MainMenu.File,
@@ -100,9 +95,6 @@ module odradek.app {
 
     provides sh.adelessfox.odradek.app.util.GameLocator
         with SteamGameLocator;
-
-    provides sh.adelessfox.odradek.settings.gson.GsonAdapterProvider
-        with sh.adelessfox.odradek.app.ui.settings.adapters.ApplicationGsonAdapterProvider;
 
     uses sh.adelessfox.odradek.app.util.GameLocator;
 }

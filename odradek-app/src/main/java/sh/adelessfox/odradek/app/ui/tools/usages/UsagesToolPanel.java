@@ -1,5 +1,6 @@
 package sh.adelessfox.odradek.app.ui.tools.usages;
 
+import com.formdev.flatlaf.FlatClientProperties;
 import net.miginfocom.swing.MigLayout;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -293,6 +294,7 @@ public final class UsagesToolPanel implements ToolPanel, Focusable {
         });
 
         var toolBar = new JToolBar();
+        toolBar.putClientProperty(FlatClientProperties.STYLE, "border: 0,0,0,0");
         toolBar.setOpaque(false);
         toolBar.add(backAction);
         toolBar.add(forwardAction);

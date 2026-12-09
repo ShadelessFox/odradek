@@ -42,6 +42,11 @@ public final class ObjectViewer implements Viewer, Focusable {
         }
 
         @Override
+        public String id() {
+            return "object";
+        }
+
+        @Override
         public String name() {
             return "Object";
         }

@@ -17,6 +17,11 @@ public final class AudioViewer implements Viewer {
         }
 
         @Override
+        public String id() {
+            return "audio";
+        }
+
+        @Override
         public String name() {
             return "Audio";
         }

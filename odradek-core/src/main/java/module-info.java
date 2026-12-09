@@ -1,4 +1,5 @@
 module odradek.core {
+    requires static java.compiler; // GenerateRecordCodecBuilder
     requires static java.desktop; // sh.adelessfox.odradek.texture.Converter.AWT
 
     requires transitive wtf.reversed.toolbox;
@@ -24,6 +25,9 @@ module odradek.core {
     exports sh.adelessfox.odradek.parsing.util;
     exports sh.adelessfox.odradek.parsing;
     exports sh.adelessfox.odradek.scene;
+    exports sh.adelessfox.odradek.serialization.json;
+    exports sh.adelessfox.odradek.serialization;
+    exports sh.adelessfox.odradek.settings;
     exports sh.adelessfox.odradek.texture;
     exports sh.adelessfox.odradek.util.system;
     exports sh.adelessfox.odradek.util;
