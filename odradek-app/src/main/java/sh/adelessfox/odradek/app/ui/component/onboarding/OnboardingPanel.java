@@ -52,8 +52,7 @@ final class OnboardingPanel extends JPanel {
         content.setFont(UIManager.getFont("Label.font"));
         content.setMargin(new Insets(0, 0, 0, 0));
 
-        var page = new JPanel();
-        page.setLayout(new MigLayout("ins panel,wrap"));
+        var page = new JPanel(new MigLayout("ins panel,wrap", "[grow,fill]", "[][grow,fill]"));
         page.add(heading);
         page.add(new JScrollPane(content));
         add(page, "grow,wrap");
