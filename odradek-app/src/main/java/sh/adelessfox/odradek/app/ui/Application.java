@@ -85,11 +85,11 @@ public final class Application {
         Game game
     ) {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> shutdown(settings, bookmarks, game), "Odradek Shutdown"));
-        window.onClosing(() -> captureFinalSnapshot(settings));
+        window.onClosing(() -> save(settings));
         window.show();
     }
 
-    private static void captureFinalSnapshot(SettingsManager settings) {
+    private static void save(SettingsManager settings) {
         try {
             settings.captureSnapshot();
         } catch (RuntimeException failure) {
