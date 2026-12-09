@@ -1,7 +1,7 @@
 package sh.adelessfox.odradek.settings;
 
 /**
- * A setting with a non-null value. Optional settings represent absence with an empty {@link java.util.Optional}.
+ * Represents a settings with an associated value. The value can be retrieved, set, and reset to its default value.
  *
  * @param <T> the type of the value
  */

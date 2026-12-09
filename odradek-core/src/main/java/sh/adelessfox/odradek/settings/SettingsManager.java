@@ -17,6 +17,7 @@ import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -83,12 +84,11 @@ public final class SettingsManager implements Settings, AutoCloseable {
     @Override
     @SuppressWarnings("unchecked")
     public synchronized <T> Setting<T> get(SettingsKey<T> key) {
-        var entry = entries.computeIfAbsent(
-            key.name(), _ -> {
-                var value = read(key);
-                var setting = new MutableSetting<>(key, value);
-                return new Entry<>(key, setting);
-            });
+        var entry = entries.computeIfAbsent(key.name(), _ -> {
+            T value = read(key);
+            var setting = new MutableSetting<>(key, value);
+            return new Entry<>(key, setting);
+        });
         if (entry.key.codec() != key.codec()) {
             throw new IllegalArgumentException(
                 "Incompatible settings keys: registered " + entry.key + ", requested " + key);
@@ -122,7 +122,11 @@ public final class SettingsManager implements Settings, AutoCloseable {
     }
 
     /**
-     * Publishes {@link SettingsEvent.BeforeSave} and writes settings unless already closed.
+     * Notifies listeners with the {@link SettingsEvent.BeforeSave} event to give them a
+     * chance to update settings, then persists changes to disk.
+     *
+     * @see #captureSnapshot()
+     * @see #saveSnapshot()
      */
     public void save() {
         captureSnapshot();
@@ -130,7 +134,8 @@ public final class SettingsManager implements Settings, AutoCloseable {
     }
 
     /**
-     * Refreshes settings from listeners without writing to disk
+     * Notifies listeners with the {@link SettingsEvent.BeforeSave} event to give them a
+     * chance to update settings, without writing to disk.
      */
     public void captureSnapshot() {
         if (closed) {
@@ -163,8 +168,9 @@ public final class SettingsManager implements Settings, AutoCloseable {
     }
 
     /**
-     * Stops automatic saving without saving settings. Call {@link #save()} before closing
-     * when settings should be persisted. Repeated calls have no effect.
+     * Optionally stops automatic saving without actually saving settings and prevents all further interactions.
+     * <p>
+     * Call {@link #save()} before closing when settings should be persisted.
      */
     @Override
     public synchronized void close() {
@@ -173,7 +179,6 @@ public final class SettingsManager implements Settings, AutoCloseable {
         }
         closed = true;
         if (autoSaveExecutor != null) {
-            // Do not wait for termination: a queued save may be waiting for this monitor.
             autoSaveExecutor.shutdownNow();
             autoSaveExecutor = null;
         }
@@ -228,7 +233,7 @@ public final class SettingsManager implements Settings, AutoCloseable {
 
         @Override
         public synchronized void set(T value) {
-            this.value = value;
+            this.value = Objects.requireNonNull(value, "value");
         }
 
         @Override
