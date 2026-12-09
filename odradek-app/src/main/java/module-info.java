@@ -13,7 +13,6 @@ module odradek.app {
     requires odradek.core;
     requires odradek.game.decima;
     requires odradek.rtti;
-    requires odradek.settings;
     requires odradek.ui;
     requires org.slf4j;
 
