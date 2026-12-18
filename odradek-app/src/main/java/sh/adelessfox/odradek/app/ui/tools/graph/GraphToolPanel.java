@@ -206,7 +206,7 @@ public class GraphToolPanel implements ToolPanel, Focusable {
             }
         }));
 
-        PreviewManager.install(tree, game, new PreviewManager.PreviewObjectProvider() {
+        PreviewManager.install(tree, game, new PreviewManager.ObjectProvider() {
             @Override
             public Optional<TypeInfo> getType(JTree tree, Object value) {
                 if (!settings.get(ApplicationSettings.SHOW_OBJECT_PREVIEW).value()) {

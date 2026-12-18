@@ -1,8 +1,10 @@
 package sh.adelessfox.odradek.serialization;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.stream.Collectors;
 
 public final class Codecs {
     public static final Codec<Integer> INT = new Codec<>() {
@@ -65,6 +67,8 @@ public final class Codecs {
         }
     };
 
+    public static final Codec<Optional<String>> OPTIONAL_STRING = optional(STRING);
+
     public static final Codec<OptionalInt> OPTIONAL_INT = new Codec<>() {
         @Override
         public <V> V encode(OptionalInt input, CodecOps<V> ops) {
@@ -107,7 +111,29 @@ public final class Codecs {
 
             @Override
             public <V> List<T> decode(V input, CodecOps<V> ops) {
+                if (ops.isEmpty(input)) {
+                    return List.of();
+                }
                 return ops.getListElements(input).map(value -> codec.decode(value, ops)).toList();
+            }
+        };
+    }
+
+    public static <T> Codec<Map<String, T>> mapOf(Codec<T> codec) {
+        return new Codec<>() {
+            @Override
+            public <V> V encode(Map<String, T> input, CodecOps<V> ops) {
+                return ops.createMap(input.entrySet().stream().map(e -> Map.entry(e.getKey(), codec.encode(e.getValue(), ops))));
+            }
+
+            @Override
+            public <V> Map<String, T> decode(V input, CodecOps<V> ops) {
+                if (ops.isEmpty(input)) {
+                    return Map.of();
+                }
+                return ops.getMapEntries(input).collect(Collectors.toMap(
+                    Map.Entry::getKey,
+                    e -> codec.decode(e.getValue(), ops)));
             }
         };
     }

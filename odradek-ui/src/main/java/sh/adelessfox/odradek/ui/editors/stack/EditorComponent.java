@@ -34,7 +34,7 @@ final class EditorComponent extends JComponent {
                 pendingState = Optional.empty();
                 state.ifPresent(payload -> {
                     try {
-                        restoreState(stateful, payload);
+                        stateful.restorePayload(payload);
                     } catch (Exception e) {
                         log.warn("Unable to restore state for editor {}", editor.getClass().getName(), e);
                     }
@@ -47,22 +47,12 @@ final class EditorComponent extends JComponent {
         var state = pendingState;
         if (hasComponent() && editor instanceof Stateful<?> stateful) {
             try {
-                state = Optional.of(saveState(stateful, ops));
+                state = Optional.of(stateful.savePayload(ops));
             } catch (RuntimeException e) {
                 log.warn("Unable to save state for editor {}", editor.getClass().getName(), e);
             }
         }
         return new EditorManager.HistoryEntry(editor.getInput(), state);
-    }
-
-    private static <T, V> CodecPayload<V> saveState(Stateful<T> stateful, CodecOps<V> ops) {
-        T state = stateful.saveState();
-        V encoded = stateful.stateCodec().encode(state, ops);
-        return ops.wrap(encoded);
-    }
-
-    private static <T> void restoreState(Stateful<T> stateful, CodecPayload<?> payload) {
-        stateful.restoreState(payload.decode(stateful.stateCodec()));
     }
 
     boolean hasComponent() {

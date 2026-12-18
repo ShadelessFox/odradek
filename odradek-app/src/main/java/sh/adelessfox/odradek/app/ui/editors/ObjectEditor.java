@@ -13,9 +13,7 @@ import sh.adelessfox.odradek.game.decima.ObjectTypeHolder;
 import sh.adelessfox.odradek.rtti.ClassTypeInfo;
 import sh.adelessfox.odradek.rtti.data.TypedObject;
 import sh.adelessfox.odradek.rtti.util.TypePath;
-import sh.adelessfox.odradek.serialization.Codec;
-import sh.adelessfox.odradek.serialization.CodecOps;
-import sh.adelessfox.odradek.serialization.Stateful;
+import sh.adelessfox.odradek.serialization.*;
 import sh.adelessfox.odradek.ui.Focusable;
 import sh.adelessfox.odradek.ui.Viewer;
 import sh.adelessfox.odradek.ui.actions.Actions;
@@ -26,9 +24,7 @@ import sh.adelessfox.odradek.ui.editors.EditorSite;
 import sh.adelessfox.odradek.ui.util.Icons;
 
 import javax.swing.*;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 public final class ObjectEditor
     implements Editor, Stateful<ObjectEditor.State>, ObjectTypeHolder, ObjectHolder<TypedObject>, Bookmarkable, DataContextOwner {
@@ -45,22 +41,18 @@ public final class ObjectEditor
         }
     }
 
-    public record State(Optional<String> selectedViewer) {
-        static final Codec<State> CODEC = new Codec<>() {
-            @Override
-            public <V> V encode(State input, CodecOps<V> ops) {
-                var builder = ops.mapBuilder();
-                input.selectedViewer().ifPresent(id -> builder.put("selectedViewer", ops.create(id)));
-                return builder.build();
-            }
+    public record State(
+        Optional<String> selection,
+        Map<String, CodecPayload<?>> viewers
+    ) {
+        static final Codec<State> CODEC = RecordCodecBuilder.<State>of()
+            .field("selection", State::selection, Codecs.optional(Codecs.STRING))
+            .field("viewers", State::viewers, Codecs.mapOf(Codecs.PASSTHROUGH))
+            .build(State::new);
 
-            @Override
-            public <V> State decode(V input, CodecOps<V> ops) {
-                var map = ops.getMap(input);
-                var selectedViewer = Optional.ofNullable(map.get("selectedViewer")).map(ops::getString);
-                return new State(selectedViewer);
-            }
-        };
+        public State {
+            viewers = Map.copyOf(viewers);
+        }
     }
 
     private record ViewerTab(String id, Viewer viewer) {
@@ -147,20 +139,32 @@ public final class ObjectEditor
     }
 
     @Override
-    public State saveState() {
-        return new State(Optional.ofNullable(selectedViewer).map(ViewerTab::id));
+    public State saveState(CodecOps<?> ops) {
+        var selection = Optional.ofNullable(this.selectedViewer).map(ViewerTab::id);
+        var states = new HashMap<String, CodecPayload<?>>();
+        for (ViewerTab viewer : viewers) {
+            if (viewer.viewer() instanceof Stateful<?> stateful) {
+                states.put(viewer.id(), stateful.savePayload(ops));
+            }
+        }
+        return new State(selection, states);
     }
 
     @Override
     public void restoreState(State state) {
-        state.selectedViewer().ifPresent(id -> {
-            for (int i = 0; i < viewers.size(); i++) {
-                if (viewers.get(i).id().equals(id)) {
-                    pane.setSelectedIndex(i);
-                    break;
+        var selection = state.selection.orElse(null);
+        for (int i = 0; i < viewers.size(); i++) {
+            var viewer = viewers.get(i);
+            if (viewer.id().equals(selection)) {
+                pane.setSelectedIndex(i);
+            }
+            if (viewer.viewer() instanceof Stateful<?> stateful) {
+                var payload = state.viewers().get(viewer.id());
+                if (payload != null) {
+                    stateful.restorePayload(payload);
                 }
             }
-        });
+        }
     }
     // endregion
 

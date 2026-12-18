@@ -381,25 +381,49 @@ public sealed interface Accessor {
     interface FloatView {
         static FloatView of(Accessor accessor, Type.I8 type) {
             if (type.unsigned()) {
-                return (e, c) -> Byte.toUnsignedInt(accessor.getByte(e, c)) / 255f;
+                if (type.normalized()) {
+                    return (e, c) -> Byte.toUnsignedInt(accessor.getByte(e, c)) / 255f;
+                } else {
+                    return (e, c) -> Byte.toUnsignedInt(accessor.getByte(e, c));
+                }
             } else {
-                return (e, c) -> accessor.getByte(e, c) / 127f;
+                if (type.normalized()) {
+                    return (e, c) -> Math.max(-1f, accessor.getByte(e, c) / 127f);
+                } else {
+                    return accessor::getByte;
+                }
             }
         }
 
         static FloatView of(Accessor accessor, Type.I16 type) {
             if (type.unsigned()) {
-                return (e, c) -> Short.toUnsignedInt(accessor.getShort(e, c)) / 65535f;
+                if (type.normalized()) {
+                    return (e, c) -> Short.toUnsignedInt(accessor.getShort(e, c)) / 65535f;
+                } else {
+                    return (e, c) -> Short.toUnsignedInt(accessor.getShort(e, c));
+                }
             } else {
-                return (e, c) -> accessor.getShort(e, c) / 32767f;
+                if (type.normalized()) {
+                    return (e, c) -> Math.max(-1f, accessor.getShort(e, c) / 32767f);
+                } else {
+                    return accessor::getShort;
+                }
             }
         }
 
         static FloatView of(Accessor accessor, Type.I32 type) {
             if (type.unsigned()) {
-                return (e, c) -> Integer.toUnsignedLong(accessor.getInt(e, c)) / 4294967295f;
+                if (type.normalized()) {
+                    return (e, c) -> (float) (Integer.toUnsignedLong(accessor.getInt(e, c)) / 4294967295.0);
+                } else {
+                    return (e, c) -> Integer.toUnsignedLong(accessor.getInt(e, c));
+                }
             } else {
-                return (e, c) -> accessor.getInt(e, c) / 2147483647f;
+                if (type.normalized()) {
+                    return (e, c) -> (float) Math.max(-1f, accessor.getInt(e, c) / 2147483647.0);
+                } else {
+                    return accessor::getInt;
+                }
             }
         }
 
@@ -418,23 +442,33 @@ public sealed interface Accessor {
                 throw new UnsupportedOperationException("X10Y10Z10W2 type must be normalized for float view");
             }
             if (type.unsigned()) {
-                throw new UnsupportedOperationException("X10Y10Z10W2 type must be signed for float view");
+                return ofX10Y10Z10W2UnsignedNormalized(accessor);
+            } else {
+                return ofX10Y10Z10W2SignedNormalized(accessor);
             }
+        }
+
+        private static FloatView ofX10Y10Z10W2SignedNormalized(Accessor accessor) {
             return (e, c) -> {
                 var value = accessor.getInt(e, 0);
-
-                // Division by 510 gives a smaller error than by 511. How come?
-                var x = (value << 22 >> 22) / 510f;
-                var y = (value << 12 >> 22) / 510f;
-                var z = (value << 2 >> 22) / 510f;
-                var w = (value >> 30);
-                var length = (float) Math.sqrt(x * x + y * y + z * z);
-
                 return switch (c) {
-                    case 0 -> x / length;
-                    case 1 -> y / length;
-                    case 2 -> z / length;
-                    case 3 -> w;
+                    case 0 -> Math.max(-1f, (value << 22 >> 22) / 511f);
+                    case 1 -> Math.max(-1f, (value << 12 >> 22) / 511f);
+                    case 2 -> Math.max(-1f, (value << +2 >> 22) / 511f);
+                    case 3 -> Math.max(-1f, (value >> 30));
+                    default -> Objects.checkIndex(c, 4);
+                };
+            };
+        }
+
+        private static FloatView ofX10Y10Z10W2UnsignedNormalized(Accessor accessor) {
+            return (e, c) -> {
+                var value = accessor.getInt(e, 0);
+                return switch (c) {
+                    case 0 -> (value >>> +0 & 1023) / 1023f;
+                    case 1 -> (value >>> 10 & 1023) / 1023f;
+                    case 2 -> (value >>> 20 & 1023) / 1023f;
+                    case 3 -> (value >>> 30) / 3f;
                     default -> Objects.checkIndex(c, 4);
                 };
             };

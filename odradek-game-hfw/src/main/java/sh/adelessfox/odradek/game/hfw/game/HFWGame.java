@@ -43,6 +43,7 @@ public final class HFWGame implements DecimaGame {
     private final StreamingGraphStorage storage;
     private final StreamingObjectReader streamingReader;
     private final FileSystem fileSystem;
+    private final HFWTypeFactory typeFactory;
 
     // NOTE: Add customization later
     private final HFW.ELanguage writtenLanguage = HFW.ELanguage.English;
@@ -62,7 +63,7 @@ public final class HFWGame implements DecimaGame {
         fileSystem = new FileSystem(source, platform);
 
         log.debug("Loading type factory");
-        var typeFactory = new HFWTypeFactory();
+        typeFactory = new HFWTypeFactory();
 
         log.debug("Loading streaming graph");
         var graph = readStreamingGraph(fileSystem, typeFactory);
@@ -102,6 +103,11 @@ public final class HFWGame implements DecimaGame {
     @Override
     public StreamingGraph streamingGraph() {
         return streamingGraph;
+    }
+
+    @Override
+    public TypeFactory typeFactory() {
+        return typeFactory;
     }
 
     public HFW.ELanguage getWrittenLanguage() {

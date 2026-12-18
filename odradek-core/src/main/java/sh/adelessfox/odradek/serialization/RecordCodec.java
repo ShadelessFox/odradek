@@ -21,7 +21,10 @@ abstract class RecordCodec<T> implements Codec<T> {
     }
 
     static <T, F> Field<T, F> field(
-        String name, Function<? super T, ? extends F> getter, Codec<F> codec, List<Field<T, ?>> previous
+        String name,
+        Function<? super T, ? extends F> getter,
+        Codec<F> codec,
+        List<Field<T, ?>> previous
     ) {
         for (var field : previous) {
             if (field.name().equals(name)) {
