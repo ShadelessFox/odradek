@@ -3,7 +3,10 @@ package sh.adelessfox.odradek.app.ui.settings;
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLightLaf;
 import sh.adelessfox.odradek.game.decima.ObjectId;
-import sh.adelessfox.odradek.serialization.*;
+import sh.adelessfox.odradek.serialization.Codec;
+import sh.adelessfox.odradek.serialization.CodecPayload;
+import sh.adelessfox.odradek.serialization.Codecs;
+import sh.adelessfox.odradek.serialization.RecordCodecBuilder;
 import sh.adelessfox.odradek.settings.SettingsKey;
 import sh.adelessfox.odradek.ui.components.Splitter;
 import sh.adelessfox.odradek.ui.editors.stack.EditorStackPath;
@@ -11,7 +14,6 @@ import sh.adelessfox.odradek.ui.tools.ToolState;
 
 import javax.swing.*;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -60,25 +62,7 @@ public final class ApplicationSettings {
     }
 
     public sealed interface FocusTarget {
-        Codec<FocusTarget> CODEC = new Codec<>() {
-            @Override
-            public <V> V encode(FocusTarget input, CodecOps<V> ops) {
-                return switch (input) {
-                    case Tool(var id) -> ops.createMap(Map.of("tool", ops.create(id)));
-                    case Editor(var path) -> ops.createMap(Map.of("editor", EditorStackPath.CODEC.encode(path, ops)));
-                };
-            }
-
-            @Override
-            public <V> FocusTarget decode(V input, CodecOps<V> ops) {
-                var map = ops.getMap(input);
-                if (map.containsKey("tool")) {
-                    return new Tool(ops.getString(map.get("tool")));
-                } else {
-                    return new Editor(EditorStackPath.CODEC.decode(map.get("editor"), ops));
-                }
-            }
-        };
+        Codec<FocusTarget> CODEC = new FocusTargetCodec();
 
         record Tool(String id) implements FocusTarget {
         }

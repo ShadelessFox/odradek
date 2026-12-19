@@ -3,12 +3,17 @@ package sh.adelessfox.odradek.rtti.util;
 import sh.adelessfox.odradek.rtti.ClassAttrInfo;
 import sh.adelessfox.odradek.rtti.ClassTypeInfo;
 import sh.adelessfox.odradek.rtti.ContainerTypeInfo;
+import sh.adelessfox.odradek.serialization.Codec;
+import sh.adelessfox.odradek.serialization.Codecs;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 public record TypePath(List<Element> elements) {
+    public static final Codec<TypePath> CODEC =
+        Codecs.listOf(new TypePathElementCodec()).map(TypePath::new, TypePath::elements);
+
     public sealed interface Element {
         record Attr(String parent, Optional<String> group, String attr) implements Element {
         }
@@ -71,4 +76,5 @@ public record TypePath(List<Element> elements) {
             return new TypePath(elements);
         }
     }
+
 }
