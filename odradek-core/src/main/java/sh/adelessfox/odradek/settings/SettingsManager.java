@@ -29,6 +29,7 @@ public final class SettingsManager implements Settings, AutoCloseable {
 
     private static final TypeToken<?> DOCUMENT_TYPE = TypeToken.getParameterized(Map.class, String.class, Value.class);
     private static final Gson GSON = new GsonBuilder()
+        .setPrettyPrinting()
         .serializeNulls()
         .disableHtmlEscaping()
         .registerTypeHierarchyAdapter(Value.class, new ValueTypeAdapter())
