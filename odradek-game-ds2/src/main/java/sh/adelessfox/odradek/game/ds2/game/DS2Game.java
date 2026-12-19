@@ -43,6 +43,7 @@ public final class DS2Game implements DecimaGame {
     private final StreamingGraphStorage storage;
     private final StreamingObjectReader streamingReader;
     private final FileSystem fileSystem;
+    private final DS2TypeFactory typeFactory;
 
     // NOTE: Add customization later
     private final DS2.ELanguage writtenLanguage = DS2.ELanguage.English;
@@ -62,7 +63,7 @@ public final class DS2Game implements DecimaGame {
         fileSystem = new FileSystem(source, platform);
 
         log.debug("Loading type factory");
-        var typeFactory = new DS2TypeFactory();
+        typeFactory = new DS2TypeFactory();
 
         log.debug("Loading streaming graph");
         var graph = readStreamingGraph(fileSystem, typeFactory);
@@ -105,6 +106,11 @@ public final class DS2Game implements DecimaGame {
     @Override
     public StreamingGraph streamingGraph() {
         return streamingGraph;
+    }
+
+    @Override
+    public TypeFactory typeFactory() {
+        return typeFactory;
     }
 
     public DS2.ELanguage getWrittenLanguage() {

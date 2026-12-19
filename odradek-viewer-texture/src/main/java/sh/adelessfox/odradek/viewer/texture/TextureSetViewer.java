@@ -33,6 +33,11 @@ public final class TextureSetViewer implements Viewer {
         }
 
         @Override
+        public String id() {
+            return "texture-set";
+        }
+
+        @Override
         public String name() {
             return "Texture Set";
         }

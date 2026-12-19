@@ -18,7 +18,6 @@ import java.awt.*;
 import java.awt.event.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -35,12 +34,8 @@ public final class EditorStackManager implements EditorManager {
 
     private EditorStackDropOverlay overlay;
 
-    public EditorStackManager() {
-        this(new DataContext());
-    }
-
     public EditorStackManager(DataContext dataContext) {
-        this.dataContext = Objects.requireNonNull(dataContext, "dataContext");
+        this.dataContext = dataContext;
         sharedSite = new EditorSite() {
             @Override
             public EditorManager getManager() {
@@ -128,12 +123,16 @@ public final class EditorStackManager implements EditorManager {
 
     @Override
     public void openEditorInNewTab(EditorInput input, EditorStack stack, Activation activation) {
-        openEditorInNewTab(new History(List.of(input), 0), stack, activation);
+        openEditorInNewTab(new History(List.of(new HistoryEntry(input)), 0), stack, activation);
     }
 
     @Override
     public void openEditorInNewTab(History state, EditorStack stack, Activation activation) {
-        var entries = state.inputs().stream().map(this::createEditorComponent).toList();
+        var entries = state.entries().stream().map(entry -> {
+            var component = createEditorComponent(entry.input());
+            component.pendingState = entry.state();
+            return component;
+        }).toList();
         var history = new EditorHistory(entries, state.selection());
         int index = activation == Activation.NO ? stack.getTabCount() : stack.getSelectedIndex() + 1;
         stack.insertEditor(history.current().editor.getInput(), history, index);
@@ -166,8 +165,10 @@ public final class EditorStackManager implements EditorManager {
 
     @Override
     public void openEditor(Editor oldEditor, EditorInput newInput) {
-        forEachEditor(root, history -> history.find(oldEditor).map(entry -> {
-            history.replace(entry, createEditorComponent(newInput));
+        forEachEditor(root, history -> history.find(oldEditor).map(oldComponent -> {
+            var newComponent = createEditorComponent(newInput);
+            newComponent.pendingState = oldComponent.pendingState;
+            history.replace(oldComponent, newComponent);
             return true;
         }));
     }
@@ -219,6 +220,18 @@ public final class EditorStackManager implements EditorManager {
             return Optional.empty();
         });
         return List.copyOf(editors);
+    }
+
+    @Override
+    public Optional<EditorStackPath> findEditorPath(Component component) {
+        return findEditorStack(component)
+            .filter(stack -> stack.getSelectedIndex() >= 0)
+            .map(root::pathTo);
+    }
+
+    @Override
+    public Optional<Editor> getEditor(EditorStackPath path) {
+        return root.resolve(path).flatMap(EditorStack::getSelectedEditor);
     }
 
     @Override
@@ -275,23 +288,22 @@ public final class EditorStackManager implements EditorManager {
     }
 
     private EditorStack findActiveEditorStack() {
-        var focusManager = KeyboardFocusManager.getCurrentKeyboardFocusManager();
-        var focusOwner = focusManager.getPermanentFocusOwner();
-        if (focusOwner instanceof EditorStack stack) {
-            return stack;
-        }
-        var stack = (EditorStack) SwingUtilities.getAncestorOfClass(EditorStack.class, focusOwner);
-        if (stack != null) {
-            return stack;
-        }
-        return findEditorStack(root);
+        var focusOwner = KeyboardFocusManager.getCurrentKeyboardFocusManager().getPermanentFocusOwner();
+        return findEditorStack(focusOwner).orElseGet(() -> findFirstEditorStack(root));
     }
 
-    private EditorStack findEditorStack(EditorStackContainer container) {
+    private Optional<EditorStack> findEditorStack(Component component) {
+        var stack = component instanceof EditorStack editorStack
+            ? editorStack
+            : (EditorStack) SwingUtilities.getAncestorOfClass(EditorStack.class, component);
+        return Optional.ofNullable(stack).filter(s -> SwingUtilities.isDescendingFrom(s, root));
+    }
+
+    private EditorStack findFirstEditorStack(EditorStackContainer container) {
         if (container.isLeaf()) {
             return container.getEditorStack();
         } else {
-            return findEditorStack(container.getLeftContainer());
+            return findFirstEditorStack(container.getLeftContainer());
         }
     }
 
@@ -311,7 +323,7 @@ public final class EditorStackManager implements EditorManager {
 
         for (Editor.Provider provider : providers) {
             try {
-                return new EditorComponent(provider.createEditor(input, sharedSite), provider);
+                return new EditorComponent(provider.createEditor(input, sharedSite));
             } catch (Exception e) {
                 exception = e;
             }

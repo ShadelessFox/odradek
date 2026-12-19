@@ -33,6 +33,11 @@ public record SceneViewer(Scene scene) implements Viewer {
         }
 
         @Override
+        public String id() {
+            return "scene";
+        }
+
+        @Override
         public String name() {
             return "Model";
         }

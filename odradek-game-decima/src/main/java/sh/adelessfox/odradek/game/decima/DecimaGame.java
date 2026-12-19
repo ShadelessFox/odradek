@@ -2,6 +2,7 @@ package sh.adelessfox.odradek.game.decima;
 
 import sh.adelessfox.odradek.game.Game;
 import sh.adelessfox.odradek.rtti.data.TypedObject;
+import sh.adelessfox.odradek.rtti.factory.TypeFactory;
 
 import java.io.IOException;
 import java.util.List;
@@ -45,4 +46,6 @@ public interface DecimaGame extends Game {
     }
 
     StreamingGraph streamingGraph();
+
+    TypeFactory typeFactory();
 }

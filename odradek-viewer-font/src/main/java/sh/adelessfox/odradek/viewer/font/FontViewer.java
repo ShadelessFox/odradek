@@ -20,6 +20,11 @@ public record FontViewer(Font font) implements Viewer {
         }
 
         @Override
+        public String id() {
+            return "font";
+        }
+
+        @Override
         public String name() {
             return "Font";
         }

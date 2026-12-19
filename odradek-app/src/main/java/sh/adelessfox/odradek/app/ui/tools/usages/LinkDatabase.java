@@ -8,6 +8,7 @@ import sh.adelessfox.odradek.game.decima.ObjectIdHolder;
 import sh.adelessfox.odradek.game.decima.StreamingGraph;
 import sh.adelessfox.odradek.rtti.*;
 import sh.adelessfox.odradek.rtti.data.TypedObject;
+import sh.adelessfox.odradek.rtti.factory.TypeFactory;
 import sh.adelessfox.odradek.rtti.util.PathTypeVisitor;
 import sh.adelessfox.odradek.rtti.util.TypePath;
 import wtf.reversed.toolbox.collect.Bytes;
@@ -77,6 +78,7 @@ public final class LinkDatabase implements Closeable {
         BiConsumer<Integer, Integer> progress
     ) throws IOException {
         var graph = game.streamingGraph();
+        var factory = game.typeFactory();
 
         int objects = graph.types().size();
         var links = IntStream.range(0, objects)
@@ -94,7 +96,7 @@ public final class LinkDatabase implements Closeable {
                 for (Link link : object.out()) {
                     var targetGroup = graph.group(link.groupId());
                     int targetObject = targetGroup.typeStart() + link.objectIndex();
-                    links.get(targetObject).add(PackedLink.pack(group.id(), j, link.path()));
+                    links.get(targetObject).add(PackedLink.pack(group.id(), j, link.path(), factory));
                 }
             }
         }
@@ -196,7 +198,7 @@ public final class LinkDatabase implements Closeable {
     }
 
     private static TypePath readPath(ClassTypeInfo root, BinaryReader reader) throws IOException {
-        var elements = new ArrayList<TypePath.Element>();
+        var builder = TypePath.builder();
         var parent = (TypeInfo) root;
 
         for (long end = readVarInt(reader) + reader.position(); reader.position() < end; ) {
@@ -205,27 +207,27 @@ public final class LinkDatabase implements Closeable {
             if ((element & 1) == 0) {
                 var type = parent.asClass();
                 var attr = type.orderedAttrs().get(index);
-                elements.add(new TypePath.Element.Attr(type, attr));
+                builder.attr(type, attr);
                 parent = attr.type();
             } else {
                 var type = parent.asContainer();
-                elements.add(new TypePath.Element.Index(type, index));
+                builder.index(type, index);
                 parent = type.itemType();
             }
         }
 
-        return new TypePath(elements);
+        return builder.build();
     }
 
-    private static void writePath(TypePath path, BinaryWriter writer) throws IOException {
+    private static void writePath(TypePath path, BinaryWriter writer, TypeFactory factory) throws IOException {
         for (TypePath.Element element : path.elements()) {
             switch (element) {
-                // @formatter:off
-                case TypePath.Element.Attr(var type, var attr) ->
+                case TypePath.Element.Attr(var parent, var group, var name) -> {
+                    var type = factory.get(parent).asClass();
+                    var attr = type.findOrThrow(name, group);
                     writeVarInt(writer, type.orderedAttrs().indexOf(attr) << 1);
-                case TypePath.Element.Index(_, int index) ->
-                    writeVarInt(writer, index << 1 | 1);
-                // @formatter:on
+                }
+                case TypePath.Element.Index(_, int index) -> writeVarInt(writer, index << 1 | 1);
             }
         }
     }
@@ -278,10 +280,10 @@ public final class LinkDatabase implements Closeable {
     }
 
     private record PackedLink(int groupId, int objectIndex, Bytes path) {
-        static PackedLink pack(int groupId, int objectIndex, TypePath path) throws IOException {
+        static PackedLink pack(int groupId, int objectIndex, TypePath path, TypeFactory factory) throws IOException {
             Bytes bytes;
             try (BytesBinaryWriter writer = new BytesBinaryWriter()) {
-                writePath(path, writer);
+                writePath(path, writer, factory);
                 bytes = writer.toBytes();
             }
             return new PackedLink(groupId, objectIndex, bytes);

@@ -31,5 +31,10 @@
             <groupId>wtf.reversed</groupId>
             <artifactId>reversed-toolbox</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.squareup</groupId>
+            <artifactId>javapoet</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>

@@ -72,10 +72,12 @@ public class MainPresenter implements Presenter<MainView> {
                     if (i == leaf.selection()) {
                         selection = stack.getTabCount();
                     }
-                    var inputs = tab.history().stream()
-                        .map(objectId -> new ObjectEditorInputLazy(game, objectId))
+                    var entries = tab.history().stream()
+                        .map(entry -> new EditorManager.HistoryEntry(
+                            new ObjectEditorInputLazy(game, entry.objectId()),
+                            entry.state()))
                         .toList();
-                    var history = new EditorManager.History(inputs, Math.clamp(tab.selection(), 0, inputs.size() - 1));
+                    var history = new EditorManager.History(entries, Math.clamp(tab.selection(), 0, entries.size() - 1));
                     editorManager.openEditorInNewTab(history, stack, EditorManager.Activation.NO);
                 }
                 if (stack.getTabCount() > 0) {
@@ -114,18 +116,19 @@ public class MainPresenter implements Presenter<MainView> {
                 if (editor == selected) {
                     selection = tabs.size();
                 }
-                var history = editorManager.getHistory(editor).orElseThrow();
-                var objects = new ArrayList<ObjectId>();
+                var snapshot = editorManager.getHistory(editor).orElseThrow();
+                var entries = new ArrayList<ApplicationSettings.EditorState.Entry>();
                 int current = 0;
-                for (int i = 0; i < history.inputs().size(); i++) {
-                    if (history.inputs().get(i) instanceof ObjectIdHolder holder) {
-                        if (i == history.selection()) {
-                            current = objects.size();
+                for (int i = 0; i < snapshot.entries().size(); i++) {
+                    var entry = snapshot.entries().get(i);
+                    if (entry.input() instanceof ObjectIdHolder holder) {
+                        if (i == snapshot.selection()) {
+                            current = entries.size();
                         }
-                        objects.add(holder.objectId());
+                        entries.add(new ApplicationSettings.EditorState.Entry(holder.objectId(), entry.state()));
                     }
                 }
-                tabs.add(new ApplicationSettings.EditorState.Editor(objects, current));
+                tabs.add(new ApplicationSettings.EditorState.Editor(entries, current));
             }
 
             return new ApplicationSettings.EditorState.Leaf(

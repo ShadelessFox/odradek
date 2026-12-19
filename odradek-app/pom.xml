@@ -48,6 +48,10 @@
         <!-- Internal dependencies -->
         <dependency>
             <groupId>sh.adelessfox</groupId>
+            <artifactId>odradek-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>sh.adelessfox</groupId>
             <artifactId>odradek-game-decima</artifactId>
         </dependency>
         <dependency>
@@ -68,11 +72,11 @@
         </dependency>
         <dependency>
             <groupId>sh.adelessfox</groupId>
-            <artifactId>odradek-ui</artifactId>
+            <artifactId>odradek-rtti</artifactId>
         </dependency>
         <dependency>
             <groupId>sh.adelessfox</groupId>
-            <artifactId>odradek-settings</artifactId>
+            <artifactId>odradek-ui</artifactId>
         </dependency>
         <dependency>
             <groupId>sh.adelessfox</groupId>
@@ -143,6 +147,10 @@
         <dependency>
             <groupId>com.github.weisj</groupId>
             <artifactId>jsvg</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
         </dependency>
         <dependency>
             <groupId>info.picocli</groupId>

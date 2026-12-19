@@ -3,11 +3,10 @@ package sh.adelessfox.odradek.app.ui.component.main;
 import sh.adelessfox.odradek.app.ui.component.common.View;
 import sh.adelessfox.odradek.app.ui.settings.ApplicationSettings;
 import sh.adelessfox.odradek.app.ui.tools.graph.GraphToolPanel;
-import sh.adelessfox.odradek.data.DataContext;
 import sh.adelessfox.odradek.event.EventBus;
 import sh.adelessfox.odradek.settings.SettingsEvent;
 import sh.adelessfox.odradek.ui.editors.EditorManager;
-import sh.adelessfox.odradek.ui.tools.ToolContainer;
+import sh.adelessfox.odradek.ui.tools.ToolManager;
 import sh.adelessfox.odradek.ui.tools.ToolPanel;
 
 import javax.swing.*;
@@ -19,16 +18,15 @@ public class MainView implements View<JComponent> {
 
     public MainView(
         EditorManager editorManager,
-        EventBus eventBus,
-        DataContext context
+        ToolManager toolManager,
+        EventBus eventBus
     ) {
-        var center = buildCenter(editorManager, eventBus, context);
-        var bottom = buildBottom();
+        configureTools(toolManager, editorManager.getComponent(), eventBus);
 
         root = new JPanel(new BorderLayout());
         root.setOpaque(false);
-        root.add(center);
-        root.add(bottom, BorderLayout.SOUTH);
+        root.add(toolManager.getComponent(), BorderLayout.CENTER);
+        root.add(Box.createVerticalStrut(5), BorderLayout.SOUTH);
     }
 
     @Override
@@ -36,35 +34,28 @@ public class MainView implements View<JComponent> {
         return root;
     }
 
-    private static JComponent buildCenter(
-        EditorManager editorManager,
-        EventBus eventBus,
-        DataContext context
+    private static void configureTools(
+        ToolManager toolManager,
+        JComponent editorArea,
+        EventBus eventBus
     ) {
-        var center = new ToolContainer(context);
-        ToolPanel.providers().forEach(center::addPanel);
-        center.setCenter(editorManager.getComponent());
+        ToolPanel.providers().forEach(toolManager::addPanel);
+        toolManager.setCenter(editorArea);
 
         // The initial state
-        center.openPanel(GraphToolPanel.ID, true);
-        center.setWeight(ToolPanel.Placement.Anchor.LEFT, 0.2);
-        center.setWeight(ToolPanel.Placement.Anchor.BOTTOM, 0.6);
-        center.setToolNamesVisible(true);
+        toolManager.openPanel(GraphToolPanel.ID, true);
+        toolManager.setWeight(ToolPanel.Placement.Anchor.LEFT, 0.2);
+        toolManager.setWeight(ToolPanel.Placement.Anchor.BOTTOM, 0.6);
+        toolManager.setToolNamesVisible(true);
 
-        eventBus.subscribe(MainEvent.ShowPanel.class, event -> center.openPanel(event.id(), event.focus()));
+        eventBus.subscribe(MainEvent.ShowPanel.class, event -> toolManager.openPanel(event.id(), event.focus()));
         eventBus.subscribe(SettingsEvent.class, event -> {
             switch (event) {
                 case SettingsEvent.AfterLoad(var settings) ->
-                    settings.get(ApplicationSettings.TOOLS).value().ifPresent(center::setState);
+                    settings.get(ApplicationSettings.TOOLS).value().ifPresent(toolManager::setState);
                 case SettingsEvent.BeforeSave(var settings) ->
-                    settings.get(ApplicationSettings.TOOLS).set(Optional.of(center.getState()));
+                    settings.get(ApplicationSettings.TOOLS).set(Optional.of(toolManager.getState()));
             }
         });
-
-        return center.getComponent();
-    }
-
-    private static Component buildBottom() {
-        return Box.createVerticalStrut(5);
     }
 }

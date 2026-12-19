@@ -13,6 +13,7 @@ import sh.adelessfox.odradek.game.decima.ObjectTypeHolder;
 import sh.adelessfox.odradek.rtti.ClassTypeInfo;
 import sh.adelessfox.odradek.rtti.data.TypedObject;
 import sh.adelessfox.odradek.rtti.util.TypePath;
+import sh.adelessfox.odradek.serialization.*;
 import sh.adelessfox.odradek.ui.Focusable;
 import sh.adelessfox.odradek.ui.Viewer;
 import sh.adelessfox.odradek.ui.actions.Actions;
@@ -23,12 +24,10 @@ import sh.adelessfox.odradek.ui.editors.EditorSite;
 import sh.adelessfox.odradek.ui.util.Icons;
 
 import javax.swing.*;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 public final class ObjectEditor
-    implements Editor, ObjectTypeHolder, ObjectHolder<TypedObject>, Bookmarkable, DataContextOwner {
+    implements Editor, Stateful<ObjectEditor.State>, ObjectTypeHolder, ObjectHolder<TypedObject>, Bookmarkable, DataContextOwner {
 
     public static final class Provider implements Editor.Provider {
         @Override
@@ -42,12 +41,29 @@ public final class ObjectEditor
         }
     }
 
+    public record State(
+        Optional<String> selection,
+        Map<String, Value> viewers
+    ) {
+        static final Codec<State> CODEC = RecordCodecBuilder.<State>of()
+            .field("selection", State::selection, Codecs.optional(Codecs.STRING))
+            .field("viewers", State::viewers, Codecs.mapOf(Codecs.VALUE))
+            .build(State::new);
+
+        public State {
+            viewers = Map.copyOf(viewers);
+        }
+    }
+
+    private record ViewerTab(String id, Viewer viewer) {
+    }
+
     private final ObjectEditorInput input;
     private final DataContext dataContext;
-    private final List<Viewer> viewers = new ArrayList<>();
+    private final List<ViewerTab> viewers = new ArrayList<>();
 
     private FlatTabbedPane pane;
-    private Viewer lastViewer;
+    private ViewerTab selectedViewer;
     private boolean active;
 
     private ObjectEditor(ObjectEditorInput input, EditorSite site) {
@@ -72,27 +88,29 @@ public final class ObjectEditor
 
     @Override
     public boolean isFocused() {
-        if (lastViewer instanceof Focusable focusable) {
+        if (selectedViewer != null && selectedViewer.viewer() instanceof Focusable focusable) {
             return focusable.isFocused();
         } else {
-            return pane.getSelectedComponent().isFocusOwner();
+            return pane != null && pane.getSelectedComponent() instanceof JComponent component && component.isFocusOwner();
         }
     }
 
     @Override
     public void setFocus() {
-        if (lastViewer instanceof Focusable focusable) {
+        if (selectedViewer != null && selectedViewer.viewer() instanceof Focusable focusable) {
             focusable.setFocus();
-        } else {
-            pane.getSelectedComponent().requestFocusInWindow();
+        } else if (pane != null && pane.getSelectedComponent() instanceof JComponent component) {
+            component.requestFocusInWindow();
         }
     }
 
     @Override
     public void activate() {
-        if (!active && lastViewer != null) {
+        if (!active) {
             active = true;
-            lastViewer.activate();
+            if (selectedViewer != null) {
+                selectedViewer.viewer().activate();
+            }
         }
     }
 
@@ -100,17 +118,55 @@ public final class ObjectEditor
     public void deactivate() {
         if (active) {
             active = false;
-            lastViewer.deactivate();
+            if (selectedViewer != null) {
+                selectedViewer.viewer().deactivate();
+            }
         }
     }
 
     @Override
     public void dispose() {
         deactivate();
-        for (Viewer viewer : viewers) {
-            viewer.dispose();
+        for (var tab : viewers) {
+            tab.viewer().dispose();
         }
     }
+
+    // region State
+    @Override
+    public Codec<State> stateCodec() {
+        return State.CODEC;
+    }
+
+    @Override
+    public State saveState() {
+        var selection = Optional.ofNullable(this.selectedViewer).map(ViewerTab::id);
+        var states = new HashMap<String, Value>();
+        for (ViewerTab viewer : viewers) {
+            if (viewer.viewer() instanceof Stateful<?> stateful) {
+                states.put(viewer.id(), stateful.savePayload());
+            }
+        }
+        return new State(selection, states);
+    }
+
+    @Override
+    public void restoreState(State state) {
+        var selection = state.selection.orElse(null);
+        for (int i = 0; i < viewers.size(); i++) {
+            var viewer = viewers.get(i);
+            if (viewer.id().equals(selection)) {
+                pane.setSelectedIndex(i);
+            }
+            if (viewer.viewer() instanceof Stateful<?> stateful) {
+                var payload = state.viewers().get(viewer.id());
+                if (payload != null) {
+                    stateful.restorePayload(payload);
+                }
+            }
+        }
+    }
+    // endregion
 
     @Override
     public ObjectId objectId() {
@@ -144,12 +200,17 @@ public final class ObjectEditor
         pane.setLeadingComponent(Actions.createToolBar(ObjectEditorMenu.TOOLBAR_ID, dataContext));
         pane.setStyle("selectedBackground: @componentBackground");
         pane.addChangeListener(_ -> {
-            if (active && lastViewer != null) {
-                lastViewer.deactivate();
+            int index = pane.getSelectedIndex();
+            var tab = index < 0 ? null : viewers.get(index);
+            if (selectedViewer == tab) {
+                return;
             }
-            lastViewer = viewers.get(pane.getSelectedIndex());
-            if (active) {
-                lastViewer.activate();
+            if (active && selectedViewer != null) {
+                selectedViewer.viewer().deactivate();
+            }
+            selectedViewer = tab;
+            if (active && selectedViewer != null) {
+                selectedViewer.viewer().activate();
             }
         });
 
@@ -162,7 +223,7 @@ public final class ObjectEditor
 
                 var viewer = provider.create(result.get(), game, selection, dataContext);
 
-                viewers.add(viewer);
+                viewers.add(new ViewerTab(provider.id(), viewer));
                 pane.insertTab(
                     provider.name(),
                     provider.icon().flatMap(Icons::getIconFromUri).orElse(null),
@@ -173,7 +234,9 @@ public final class ObjectEditor
             });
         });
 
-        pane.setSelectedIndex(0);
+        if (pane.getTabCount() > 0) {
+            pane.setSelectedIndex(0);
+        }
 
         return pane;
     }

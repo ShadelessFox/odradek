@@ -16,7 +16,7 @@ public interface Setting<T> {
     /**
      * Sets the value of the setting.
      *
-     * @param value the new value to set
+     * @param value the new non-null value
      */
     void set(T value);
 

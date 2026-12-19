@@ -1,6 +1,8 @@
 package sh.adelessfox.odradek.ui.tools;
 
 import javax.swing.*;
+import java.awt.*;
+import java.util.Optional;
 
 public interface ToolManager {
     /**
@@ -47,6 +49,21 @@ public interface ToolManager {
      * @param index     index of the panel in the new anchor position
      */
     void movePanel(String id, ToolPanel.Placement placement, int index);
+
+    /**
+     * Returns the ID of the open tool panel containing the component, if any.
+     *
+     * @param component component to search for
+     * @return ID of the tool panel containing the component, or {@link Optional#empty() empty} if not found
+     */
+    Optional<String> findPanelId(Component component);
+
+    /**
+     * Focuses the given tool panel if it is registered and open.
+     *
+     * @param id ID of the tool panel to focus
+     */
+    void focusPanel(String id);
 
     /**
      * Returns a snapshot of the current state of all tool panels,

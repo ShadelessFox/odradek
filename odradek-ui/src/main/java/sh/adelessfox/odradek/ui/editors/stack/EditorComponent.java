@@ -1,24 +1,54 @@
 package sh.adelessfox.odradek.ui.editors.stack;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import sh.adelessfox.odradek.serialization.Stateful;
+import sh.adelessfox.odradek.serialization.Value;
 import sh.adelessfox.odradek.ui.editors.Editor;
+import sh.adelessfox.odradek.ui.editors.EditorManager;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.Optional;
 
 final class EditorComponent extends JComponent {
-    final Editor editor;
-    final Editor.Provider provider;
+    private static final Logger log = LoggerFactory.getLogger(EditorComponent.class);
 
-    public EditorComponent(Editor editor, Editor.Provider provider) {
+    final Editor editor;
+    Optional<Value> pendingState = Optional.empty();
+
+    public EditorComponent(Editor editor) {
         this.editor = editor;
-        this.provider = provider;
         setLayout(new BorderLayout());
     }
 
     void initialize() {
         if (!hasComponent()) {
             setComponent(editor.createComponent());
+            if (editor instanceof Stateful<?> stateful) {
+                var state = pendingState;
+                pendingState = Optional.empty();
+                state.ifPresent(payload -> {
+                    try {
+                        stateful.restorePayload(payload);
+                    } catch (Exception e) {
+                        log.warn("Unable to restore state for editor {}", editor.getClass().getName(), e);
+                    }
+                });
+            }
         }
+    }
+
+    EditorManager.HistoryEntry snapshot() {
+        var state = pendingState;
+        if (hasComponent() && editor instanceof Stateful<?> stateful) {
+            try {
+                state = Optional.of(stateful.savePayload());
+            } catch (RuntimeException e) {
+                log.warn("Unable to save state for editor {}", editor.getClass().getName(), e);
+            }
+        }
+        return new EditorManager.HistoryEntry(editor.getInput(), state);
     }
 
     boolean hasComponent() {

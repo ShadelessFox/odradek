@@ -19,7 +19,7 @@ import java.util.Optional;
  * Shows a tooltip-like popup with custom UI component for objects that have a {@link Preview}.
  */
 public final class PreviewManager extends MouseAdapter {
-    public interface PreviewObjectProvider {
+    public interface ObjectProvider {
         /**
          * Retrieves {@link TypeInfo} for the given value, if it can be retrieved.
          * <p>
@@ -49,7 +49,7 @@ public final class PreviewManager extends MouseAdapter {
 
     private final JTree tree;
     private final Game game;
-    private final PreviewObjectProvider provider;
+    private final ObjectProvider provider;
     private final Timer enterTimer;
 
     // For caching last shown tooltip while hovering over the same row
@@ -61,7 +61,7 @@ public final class PreviewManager extends MouseAdapter {
     private Popup popup;
     private JComponent component;
 
-    private PreviewManager(JTree tree, Game game, PreviewObjectProvider provider) {
+    private PreviewManager(JTree tree, Game game, ObjectProvider provider) {
         this.tree = tree;
         this.game = game;
         this.provider = provider;
@@ -88,7 +88,7 @@ public final class PreviewManager extends MouseAdapter {
         });
     }
 
-    public static void install(JTree tree, Game game, PreviewObjectProvider supplier) {
+    public static void install(JTree tree, Game game, ObjectProvider supplier) {
         var adapter = new PreviewManager(tree, game, supplier);
         tree.addMouseMotionListener(adapter);
         tree.addMouseListener(adapter);
