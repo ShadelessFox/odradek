@@ -1,7 +1,7 @@
 package sh.adelessfox.odradek.ui.editors.stack;
 
 import sh.adelessfox.odradek.serialization.Codec;
-import sh.adelessfox.odradek.serialization.CodecOps;
+import sh.adelessfox.odradek.serialization.Value;
 
 import java.util.List;
 
@@ -13,15 +13,16 @@ import java.util.List;
 public record EditorStackPath(List<Split> splits) {
     public static final Codec<EditorStackPath> CODEC = new Codec<>() {
         @Override
-        public <V> V encode(EditorStackPath input, CodecOps<V> ops) {
-            return ops.createList(input.splits().stream()
-                .map(s -> ops.create(s == Split.FIRST ? 0 : 1)));
+        public Value encode(EditorStackPath input) {
+            return new Value.Arr(input.splits().stream()
+                .map(s -> Value.of(s == Split.FIRST ? 0 : 1))
+                .toList());
         }
 
         @Override
-        public <V> EditorStackPath decode(V input, CodecOps<V> ops) {
-            return new EditorStackPath(ops.getListElements(input)
-                .map(value -> ops.getNumber(value).intValue() == 0
+        public EditorStackPath decode(Value input) {
+            return new EditorStackPath(input.asList().stream()
+                .map(value -> value.asNumber().intValue() == 0
                     ? Split.FIRST
                     : Split.SECOND)
                 .toList());

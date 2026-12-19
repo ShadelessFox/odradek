@@ -49,10 +49,10 @@ public final class RecordCodecBuilder {
         public Codec<T> build(Constructor1<F0, T> constructor) {
             return new RecordCodec<>(List.of(f0)) {
                 @Override
-                public <V> T decode(V input, CodecOps<V> ops) {
-                    var values = ops.getMap(input);
+                public T decode(Value input) {
+                    var values = input.asMap();
                     return constructor.create(
-                        f0.decode(values, ops)
+                        f0.decode(values)
                     );
                 }
             };
@@ -81,11 +81,11 @@ public final class RecordCodecBuilder {
         public Codec<T> build(Constructor2<F0, F1, T> constructor) {
             return new RecordCodec<>(List.of(f0, f1)) {
                 @Override
-                public <V> T decode(V input, CodecOps<V> ops) {
-                    var values = ops.getMap(input);
+                public T decode(Value input) {
+                    var values = input.asMap();
                     return constructor.create(
-                        f0.decode(values, ops),
-                        f1.decode(values, ops)
+                        f0.decode(values),
+                        f1.decode(values)
                     );
                 }
             };
@@ -118,12 +118,12 @@ public final class RecordCodecBuilder {
         public Codec<T> build(Constructor3<F0, F1, F2, T> constructor) {
             return new RecordCodec<>(List.of(f0, f1, f2)) {
                 @Override
-                public <V> T decode(V input, CodecOps<V> ops) {
-                    var values = ops.getMap(input);
+                public T decode(Value input) {
+                    var values = input.asMap();
                     return constructor.create(
-                        f0.decode(values, ops),
-                        f1.decode(values, ops),
-                        f2.decode(values, ops)
+                        f0.decode(values),
+                        f1.decode(values),
+                        f2.decode(values)
                     );
                 }
             };
@@ -159,13 +159,13 @@ public final class RecordCodecBuilder {
         public Codec<T> build(Constructor4<F0, F1, F2, F3, T> constructor) {
             return new RecordCodec<>(List.of(f0, f1, f2, f3)) {
                 @Override
-                public <V> T decode(V input, CodecOps<V> ops) {
-                    var values = ops.getMap(input);
+                public T decode(Value input) {
+                    var values = input.asMap();
                     return constructor.create(
-                        f0.decode(values, ops),
-                        f1.decode(values, ops),
-                        f2.decode(values, ops),
-                        f3.decode(values, ops)
+                        f0.decode(values),
+                        f1.decode(values),
+                        f2.decode(values),
+                        f3.decode(values)
                     );
                 }
             };
@@ -199,14 +199,14 @@ public final class RecordCodecBuilder {
         public Codec<T> build(Constructor5<F0, F1, F2, F3, F4, T> constructor) {
             return new RecordCodec<>(List.of(f0, f1, f2, f3, f4)) {
                 @Override
-                public <V> T decode(V input, CodecOps<V> ops) {
-                    var values = ops.getMap(input);
+                public T decode(Value input) {
+                    var values = input.asMap();
                     return constructor.create(
-                        f0.decode(values, ops),
-                        f1.decode(values, ops),
-                        f2.decode(values, ops),
-                        f3.decode(values, ops),
-                        f4.decode(values, ops)
+                        f0.decode(values),
+                        f1.decode(values),
+                        f2.decode(values),
+                        f3.decode(values),
+                        f4.decode(values)
                     );
                 }
             };

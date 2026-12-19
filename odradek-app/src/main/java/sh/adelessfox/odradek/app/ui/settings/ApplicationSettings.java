@@ -4,9 +4,9 @@ import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLightLaf;
 import sh.adelessfox.odradek.game.decima.ObjectId;
 import sh.adelessfox.odradek.serialization.Codec;
-import sh.adelessfox.odradek.serialization.CodecPayload;
 import sh.adelessfox.odradek.serialization.Codecs;
 import sh.adelessfox.odradek.serialization.RecordCodecBuilder;
+import sh.adelessfox.odradek.serialization.Value;
 import sh.adelessfox.odradek.settings.SettingsKey;
 import sh.adelessfox.odradek.ui.components.Splitter;
 import sh.adelessfox.odradek.ui.editors.stack.EditorStackPath;
@@ -98,7 +98,7 @@ public final class ApplicationSettings {
         }
 
         /** An object's opaque editor state, owned by this snapshot. */
-        record Entry(ObjectId objectId, Optional<CodecPayload<?>> state) {
+        record Entry(ObjectId objectId, Optional<Value> state) {
         }
     }
 

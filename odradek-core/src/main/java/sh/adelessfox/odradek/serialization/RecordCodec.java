@@ -12,10 +12,10 @@ abstract class RecordCodec<T> implements Codec<T> {
     }
 
     @Override
-    public final <V> V encode(T input, CodecOps<V> ops) {
-        var builder = ops.mapBuilder();
+    public final Value encode(T input) {
+        var builder = Value.objectBuilder();
         for (var field : fields) {
-            builder.put(field.name(), field.encode(input, ops));
+            builder.put(field.name(), field.encode(input));
         }
         return builder.build();
     }
@@ -35,16 +35,16 @@ abstract class RecordCodec<T> implements Codec<T> {
     }
 
     record Field<T, F>(String name, Function<? super T, ? extends F> getter, Codec<F> codec) {
-        <V> V encode(T input, CodecOps<V> ops) {
-            return codec.encode(getter.apply(input), ops);
+        Value encode(T input) {
+            return codec.encode(getter.apply(input));
         }
 
-        <V> F decode(Map<String, V> values, CodecOps<V> ops) {
+        F decode(Map<String, Value> values) {
             if (!values.containsKey(name)) {
                 throw new IllegalArgumentException("Missing required record field: " + name);
             }
             try {
-                return codec.decode(values.get(name), ops);
+                return codec.decode(values.get(name));
             } catch (RuntimeException e) {
                 throw new IllegalArgumentException("Invalid record field: " + name, e);
             }

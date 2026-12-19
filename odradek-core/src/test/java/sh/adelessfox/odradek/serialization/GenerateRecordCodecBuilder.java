@@ -18,9 +18,8 @@ public final class GenerateRecordCodecBuilder {
     private static final ClassName RECORD_CODEC = ClassName.get(PACKAGE, "RecordCodec");
     private static final ClassName FIELD = RECORD_CODEC.nestedClass("Field");
     private static final ClassName CODEC = ClassName.get(PACKAGE, "Codec");
-    private static final ClassName OPS = ClassName.get(PACKAGE, "CodecOps");
+    private static final ClassName VALUE = ClassName.get(PACKAGE, "Value");
     private static final TypeVariableName T = TypeVariableName.get("T");
-    private static final TypeVariableName V = TypeVariableName.get("V");
 
     static void main(String[] args) throws IOException {
         if (args.length > 1) {
@@ -101,7 +100,7 @@ public final class GenerateRecordCodecBuilder {
 
     private static MethodSpec buildCodec(int arity, List<String> fields) {
         var arguments = fields.stream()
-            .map(field -> CodeBlock.of("$L.decode(values, ops)", field))
+            .map(field -> CodeBlock.of("$L.decode(values)", field))
             .collect(CodeBlock.joining(",\n"));
         return MethodSpec.methodBuilder("build")
             .addModifiers(Modifier.PUBLIC)
@@ -112,8 +111,8 @@ public final class GenerateRecordCodecBuilder {
             .returns(ParameterizedTypeName.get(CODEC, T))
             .beginControlFlow("return new $T<>($T.of($L))", RECORD_CODEC, List.class, String.join(", ", fields))
             .addCode("@Override\n")
-            .beginControlFlow("public <V> T decode(V input, $T ops)", ParameterizedTypeName.get(OPS, V))
-            .addStatement("var values = ops.getMap(input)")
+            .beginControlFlow("public T decode($T input)", VALUE)
+            .addStatement("var values = input.asMap()")
             .addCode("return constructor.create(\n$>$L\n$<);\n", arguments)
             .endControlFlow()
             .addCode("$<};\n")

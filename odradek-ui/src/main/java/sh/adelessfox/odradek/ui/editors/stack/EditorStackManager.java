@@ -3,7 +3,6 @@ package sh.adelessfox.odradek.ui.editors.stack;
 import sh.adelessfox.odradek.data.DataContext;
 import sh.adelessfox.odradek.data.DataContextOwner;
 import sh.adelessfox.odradek.data.DataKey;
-import sh.adelessfox.odradek.serialization.CodecOps;
 import sh.adelessfox.odradek.ui.actions.Actions;
 import sh.adelessfox.odradek.ui.data.DataKeys;
 import sh.adelessfox.odradek.ui.editors.Editor;
@@ -32,13 +31,11 @@ public final class EditorStackManager implements EditorManager {
     private final EditorStackContainer root;
     private final DataContext dataContext;
     private final EditorSite sharedSite;
-    private final CodecOps<?> ops;
 
     private EditorStackDropOverlay overlay;
 
-    public EditorStackManager(DataContext dataContext, CodecOps<?> ops) {
+    public EditorStackManager(DataContext dataContext) {
         this.dataContext = dataContext;
-        this.ops = ops;
         sharedSite = new EditorSite() {
             @Override
             public EditorManager getManager() {
@@ -326,7 +323,7 @@ public final class EditorStackManager implements EditorManager {
 
         for (Editor.Provider provider : providers) {
             try {
-                return new EditorComponent(provider.createEditor(input, sharedSite), ops);
+                return new EditorComponent(provider.createEditor(input, sharedSite));
             } catch (Exception e) {
                 exception = e;
             }

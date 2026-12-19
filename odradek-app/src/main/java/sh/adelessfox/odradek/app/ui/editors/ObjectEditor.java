@@ -43,11 +43,11 @@ public final class ObjectEditor
 
     public record State(
         Optional<String> selection,
-        Map<String, CodecPayload<?>> viewers
+        Map<String, Value> viewers
     ) {
         static final Codec<State> CODEC = RecordCodecBuilder.<State>of()
             .field("selection", State::selection, Codecs.optional(Codecs.STRING))
-            .field("viewers", State::viewers, Codecs.mapOf(Codecs.PASSTHROUGH))
+            .field("viewers", State::viewers, Codecs.mapOf(Codecs.VALUE))
             .build(State::new);
 
         public State {
@@ -139,12 +139,12 @@ public final class ObjectEditor
     }
 
     @Override
-    public State saveState(CodecOps<?> ops) {
+    public State saveState() {
         var selection = Optional.ofNullable(this.selectedViewer).map(ViewerTab::id);
-        var states = new HashMap<String, CodecPayload<?>>();
+        var states = new HashMap<String, Value>();
         for (ViewerTab viewer : viewers) {
             if (viewer.viewer() instanceof Stateful<?> stateful) {
-                states.put(viewer.id(), stateful.savePayload(ops));
+                states.put(viewer.id(), stateful.savePayload());
             }
         }
         return new State(selection, states);

@@ -1,39 +1,39 @@
 package sh.adelessfox.odradek.rtti.util;
 
 import sh.adelessfox.odradek.serialization.Codec;
-import sh.adelessfox.odradek.serialization.CodecOps;
 import sh.adelessfox.odradek.serialization.Codecs;
+import sh.adelessfox.odradek.serialization.Value;
 
 final class TypePathElementCodec implements Codec<TypePath.Element> {
     @Override
-    public <V> V encode(TypePath.Element input, CodecOps<V> ops) {
+    public Value encode(TypePath.Element input) {
         return switch (input) {
             case TypePath.Element.Attr attr -> {
-                var builder = ops.mapBuilder()
-                    .put("parent", ops.create(attr.parent()))
-                    .put("attr", ops.create(attr.attr()));
-                attr.group().ifPresent(group -> builder.put("group", ops.create(group)));
+                var builder = Value.objectBuilder()
+                    .put("parent", Value.of(attr.parent()))
+                    .put("attr", Value.of(attr.attr()));
+                attr.group().ifPresent(group -> builder.put("group", Value.of(group)));
                 yield builder.build();
             }
-            case TypePath.Element.Index index -> ops.mapBuilder()
-                .put("parent", ops.create(index.parent()))
-                .put("index", ops.create(index.index()))
+            case TypePath.Element.Index index -> Value.objectBuilder()
+                .put("parent", Value.of(index.parent()))
+                .put("index", Value.of(index.index()))
                 .build();
         };
     }
 
     @Override
-    public <V> TypePath.Element decode(V input, CodecOps<V> ops) {
-        var map = ops.getMap(input);
+    public TypePath.Element decode(Value input) {
+        var map = input.asMap();
         if (map.containsKey("index")) {
             return new TypePath.Element.Index(
-                ops.getString(map.get("parent")),
-                ops.getNumber(map.get("index")).intValue());
+                map.get("parent").asString(),
+                map.get("index").asNumber().intValue());
         } else {
             return new TypePath.Element.Attr(
-                ops.getString(map.get("parent")),
-                Codecs.OPTIONAL_STRING.decode(map.getOrDefault("group", ops.empty()), ops),
-                ops.getString(map.get("attr")));
+                map.get("parent").asString(),
+                Codecs.optional(Codecs.STRING).decode(map.getOrDefault("group", Value.Null.INSTANCE)),
+                map.get("attr").asString());
         }
     }
 }

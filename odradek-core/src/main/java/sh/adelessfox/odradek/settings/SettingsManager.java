@@ -2,23 +2,17 @@ package sh.adelessfox.odradek.settings;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
+import com.google.gson.reflect.TypeToken;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import sh.adelessfox.odradek.event.EventBus;
-import sh.adelessfox.odradek.serialization.json.JsonOps;
+import sh.adelessfox.odradek.serialization.Value;
 
-import java.io.BufferedWriter;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
@@ -33,16 +27,17 @@ import java.util.function.Consumer;
 public final class SettingsManager implements Settings, AutoCloseable {
     private static final Logger log = LoggerFactory.getLogger(SettingsManager.class);
 
+    private static final TypeToken<?> DOCUMENT_TYPE = TypeToken.getParameterized(Map.class, String.class, Value.class);
     private static final Gson GSON = new GsonBuilder()
-        .setPrettyPrinting()
         .serializeNulls()
         .disableHtmlEscaping()
+        .registerTypeHierarchyAdapter(Value.class, new ValueTypeAdapter())
         .create();
 
     private final Path path;
     private final EventBus eventBus;
     private final Consumer<Runnable> eventDispatcher;
-    private final JsonObject document;
+    private Map<String, Value> document;
     private final Map<String, Entry<?>> entries = new HashMap<>();
     private ExecutorService autoSaveExecutor;
     private volatile boolean closed;
@@ -64,7 +59,7 @@ public final class SettingsManager implements Settings, AutoCloseable {
         this.path = path;
         this.eventBus = eventBus;
         this.eventDispatcher = eventDispatcher;
-        this.document = load(path).orElseGet(JsonObject::new);
+        this.document = load(path);
 
         try {
             dispatchEvent(new SettingsEvent.AfterLoad(this));
@@ -97,27 +92,29 @@ public final class SettingsManager implements Settings, AutoCloseable {
     }
 
     private <T> T read(SettingsKey<T> key) {
-        var json = document.get(key.name());
-        if (json == null || json.isJsonNull()) {
+        var value = document.get(key.name());
+        if (value == null || value == Value.Null.INSTANCE) {
             return key.createDefault();
         }
         try {
-            return key.codec().decode(json, JsonOps.INSTANCE);
+            return key.codec().decode(value);
         } catch (Exception e) {
             log.error("Error while reading setting '{}'", key.name(), e);
             return key.createDefault();
         }
     }
 
-    private static Optional<JsonObject> load(Path path) {
+    private static Map<String, Value> load(Path path) {
         if (!Files.exists(path)) {
-            return Optional.empty();
+            return Map.of();
         }
         try (var reader = Files.newBufferedReader(path)) {
-            return Optional.ofNullable(GSON.fromJson(reader, JsonObject.class));
+            @SuppressWarnings("unchecked")
+            var document = (Map<String, Value>) GSON.fromJson(reader, DOCUMENT_TYPE);
+            return document != null ? document : Map.of();
         } catch (Exception e) {
             log.error("Error while loading settings", e);
-            return Optional.empty();
+            return Map.of();
         }
     }
 
@@ -151,18 +148,20 @@ public final class SettingsManager implements Settings, AutoCloseable {
         if (closed) {
             return;
         }
+        var snapshot = new LinkedHashMap<>(document);
         for (var entry : entries.values()) {
-            document.add(entry.key.name(), entry.toJson());
+            snapshot.put(entry.key.name(), entry.encode());
         }
         try {
             Files.createDirectories(path.getParent());
             if (Files.exists(path)) {
                 Files.copy(path, path.resolveSibling(path.getFileName() + ".bak"), StandardCopyOption.REPLACE_EXISTING);
             }
-            try (BufferedWriter writer = Files.newBufferedWriter(path)) {
-                GSON.toJson(document, writer);
+            try (var writer = Files.newBufferedWriter(path)) {
+                GSON.toJson(snapshot, DOCUMENT_TYPE.getType(), writer);
             }
-        } catch (IOException e) {
+            document = snapshot;
+        } catch (Exception e) {
             log.error("Error while saving settings", e);
         }
     }
@@ -212,8 +211,8 @@ public final class SettingsManager implements Settings, AutoCloseable {
     }
 
     private record Entry<T>(SettingsKey<T> key, MutableSetting<T> setting) {
-        JsonElement toJson() {
-            return key.codec().encode(setting.value(), JsonOps.INSTANCE);
+        Value encode() {
+            return key.codec().encode(setting.value());
         }
     }
 

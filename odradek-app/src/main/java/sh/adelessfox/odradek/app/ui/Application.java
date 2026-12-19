@@ -13,7 +13,6 @@ import sh.adelessfox.odradek.event.DefaultEventBus;
 import sh.adelessfox.odradek.event.EventBus;
 import sh.adelessfox.odradek.game.Game;
 import sh.adelessfox.odradek.game.decima.DecimaGame;
-import sh.adelessfox.odradek.serialization.json.JsonOps;
 import sh.adelessfox.odradek.settings.SettingsManager;
 import sh.adelessfox.odradek.ui.data.DataKeys;
 import sh.adelessfox.odradek.ui.editors.stack.EditorStackManager;
@@ -55,7 +54,7 @@ public final class Application {
 
         var bookmarks = new BookmarkRepository(settings, events);
         var context = createContext(params, game, settings, events, bookmarks);
-        var editors = new EditorStackManager(context, JsonOps.INSTANCE);
+        var editors = new EditorStackManager(context);
         var tools = new ToolContainer(context);
         context.put(DataKeys.EDITOR_MANAGER, editors);
 

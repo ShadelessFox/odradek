@@ -9,7 +9,6 @@ import sh.adelessfox.odradek.game.Game;
 import sh.adelessfox.odradek.rtti.data.TypedObject;
 import sh.adelessfox.odradek.rtti.util.TypePath;
 import sh.adelessfox.odradek.serialization.Codec;
-import sh.adelessfox.odradek.serialization.CodecOps;
 import sh.adelessfox.odradek.serialization.Stateful;
 import sh.adelessfox.odradek.settings.Settings;
 import sh.adelessfox.odradek.ui.Focusable;
@@ -125,7 +124,7 @@ public final class ObjectViewer implements Viewer, Focusable, Stateful<ObjectVie
     }
 
     @Override
-    public ObjectViewerState saveState(CodecOps<?> ops) {
+    public ObjectViewerState saveState() {
         var selectionPaths = new ArrayList<TypePath>();
         var selection = tree.getSelectionPaths();
         if (selection != null) {

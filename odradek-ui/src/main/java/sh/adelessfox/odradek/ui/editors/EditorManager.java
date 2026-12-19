@@ -1,6 +1,6 @@
 package sh.adelessfox.odradek.ui.editors;
 
-import sh.adelessfox.odradek.serialization.CodecPayload;
+import sh.adelessfox.odradek.serialization.Value;
 import sh.adelessfox.odradek.ui.editors.stack.EditorStack;
 import sh.adelessfox.odradek.ui.editors.stack.EditorStackContainer;
 import sh.adelessfox.odradek.ui.editors.stack.EditorStackPath;
@@ -27,7 +27,7 @@ public interface EditorManager {
         }
     }
 
-    record HistoryEntry(EditorInput input, Optional<CodecPayload<?>> state) {
+    record HistoryEntry(EditorInput input, Optional<Value> state) {
         public HistoryEntry(EditorInput input) {
             this(input, Optional.empty());
         }

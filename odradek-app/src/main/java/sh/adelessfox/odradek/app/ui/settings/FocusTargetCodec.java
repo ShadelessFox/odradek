@@ -1,28 +1,28 @@
 package sh.adelessfox.odradek.app.ui.settings;
 
 import sh.adelessfox.odradek.serialization.Codec;
-import sh.adelessfox.odradek.serialization.CodecOps;
+import sh.adelessfox.odradek.serialization.Value;
 import sh.adelessfox.odradek.ui.editors.stack.EditorStackPath;
 
 import java.util.Map;
 
 final class FocusTargetCodec implements Codec<ApplicationSettings.FocusTarget> {
     @Override
-    public <V> V encode(ApplicationSettings.FocusTarget input, CodecOps<V> ops) {
+    public Value encode(ApplicationSettings.FocusTarget input) {
         return switch (input) {
-            case ApplicationSettings.FocusTarget.Tool(var id) -> ops.createMap(Map.of("tool", ops.create(id)));
+            case ApplicationSettings.FocusTarget.Tool(var id) -> new Value.Obj(Map.of("tool", Value.of(id)));
             case ApplicationSettings.FocusTarget.Editor(var path) ->
-                ops.createMap(Map.of("editor", EditorStackPath.CODEC.encode(path, ops)));
+                new Value.Obj(Map.of("editor", EditorStackPath.CODEC.encode(path)));
         };
     }
 
     @Override
-    public <V> ApplicationSettings.FocusTarget decode(V input, CodecOps<V> ops) {
-        var map = ops.getMap(input);
+    public ApplicationSettings.FocusTarget decode(Value input) {
+        var map = input.asMap();
         if (map.containsKey("tool")) {
-            return new ApplicationSettings.FocusTarget.Tool(ops.getString(map.get("tool")));
+            return new ApplicationSettings.FocusTarget.Tool(map.get("tool").asString());
         } else {
-            return new ApplicationSettings.FocusTarget.Editor(EditorStackPath.CODEC.decode(map.get("editor"), ops));
+            return new ApplicationSettings.FocusTarget.Editor(EditorStackPath.CODEC.decode(map.get("editor")));
         }
     }
 }

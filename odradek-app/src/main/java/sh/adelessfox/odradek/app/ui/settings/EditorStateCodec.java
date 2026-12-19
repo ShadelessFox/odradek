@@ -2,35 +2,37 @@ package sh.adelessfox.odradek.app.ui.settings;
 
 import sh.adelessfox.odradek.app.ui.settings.ApplicationSettings.EditorState;
 import sh.adelessfox.odradek.game.decima.ObjectId;
-import sh.adelessfox.odradek.serialization.*;
+import sh.adelessfox.odradek.serialization.Codec;
+import sh.adelessfox.odradek.serialization.Codecs;
+import sh.adelessfox.odradek.serialization.RecordCodecBuilder;
+import sh.adelessfox.odradek.serialization.Value;
 import sh.adelessfox.odradek.ui.components.Splitter;
 
 import java.util.List;
 import java.util.Optional;
 
 final class EditorStateCodec implements Codec<EditorState> {
-    private static final Codec<Optional<CodecPayload<?>>> STATE = Codecs.optional(Codecs.PASSTHROUGH);
+    private static final Codec<Optional<Value>> STATE = Codecs.optional(Codecs.VALUE);
     private static final Codec<List<ObjectId>> OBJECTS = Codecs.listOf(ObjectId.CODEC);
     private static final Codec<Splitter.Orientation> ORIENTATION = Codecs.enumOf(Splitter.Orientation.class);
 
     private static final Codec<EditorState.Entry> ENTRY = new Codec<>() {
         @Override
-        public <V> V encode(EditorState.Entry input, CodecOps<V> ops) {
-            return ops.mapBuilder()
-                .put("objectId", ObjectId.CODEC.encode(input.objectId(), ops))
-                .put("state", STATE.encode(input.state(), ops))
+        public Value encode(EditorState.Entry input) {
+            return Value.objectBuilder()
+                .put("objectId", ObjectId.CODEC.encode(input.objectId()))
+                .put("state", STATE.encode(input.state()))
                 .build();
         }
 
         @Override
-        public <V> EditorState.Entry decode(V input, CodecOps<V> ops) {
-            if (!ops.isMap(input)) {
-                return new EditorState.Entry(ObjectId.CODEC.decode(input, ops), Optional.empty());
+        public EditorState.Entry decode(Value input) {
+            if (!(input instanceof Value.Obj(var fields))) {
+                return new EditorState.Entry(ObjectId.CODEC.decode(input), Optional.empty());
             }
-            var fields = ops.getMap(input);
             return new EditorState.Entry(
-                ObjectId.CODEC.decode(fields.get("objectId"), ops),
-                STATE.decode(fields.getOrDefault("state", ops.empty()), ops)
+                ObjectId.CODEC.decode(fields.get("objectId")),
+                STATE.decode(fields.getOrDefault("state", Value.Null.INSTANCE))
             );
         }
     };
@@ -43,41 +45,41 @@ final class EditorStateCodec implements Codec<EditorState> {
     private static final Codec<List<EditorState.Editor>> TABS = Codecs.listOf(TAB);
 
     @Override
-    public <V> V encode(EditorState input, CodecOps<V> ops) {
+    public Value encode(EditorState input) {
         return switch (input) {
-            case EditorState.Leaf leaf -> ops.mapBuilder()
-                .put("type", Codecs.STRING.encode("leaf", ops))
-                .put("tabs", TABS.encode(leaf.editors(), ops))
-                .put("selection", Codecs.INT.encode(leaf.selection(), ops))
+            case EditorState.Leaf leaf -> Value.objectBuilder()
+                .put("type", Value.of("leaf"))
+                .put("tabs", TABS.encode(leaf.editors()))
+                .put("selection", Value.of(leaf.selection()))
                 .build();
-            case EditorState.Split split -> ops.mapBuilder()
-                .put("type", Codecs.STRING.encode("split", ops))
-                .put("orientation", ORIENTATION.encode(split.orientation(), ops))
-                .put("proportion", Codecs.DOUBLE.encode(split.proportion(), ops))
-                .put("left", encode(split.left(), ops))
-                .put("right", encode(split.right(), ops))
+            case EditorState.Split split -> Value.objectBuilder()
+                .put("type", Value.of("split"))
+                .put("orientation", ORIENTATION.encode(split.orientation()))
+                .put("proportion", Value.of(split.proportion()))
+                .put("left", encode(split.left()))
+                .put("right", encode(split.right()))
                 .build();
         };
     }
 
     @Override
-    public <V> EditorState decode(V input, CodecOps<V> ops) {
-        var fields = ops.getMap(input);
-        var type = Codecs.STRING.decode(fields.get("type"), ops);
+    public EditorState decode(Value input) {
+        var fields = input.asMap();
+        var type = fields.get("type").asString();
         return switch (type) {
             case "leaf" -> new EditorState.Leaf(
                 fields.containsKey("tabs")
-                    ? TABS.decode(fields.get("tabs"), ops)
-                    : OBJECTS.decode(fields.get("objects"), ops).stream()
+                    ? TABS.decode(fields.get("tabs"))
+                    : OBJECTS.decode(fields.get("objects")).stream()
                     .map(id -> new EditorState.Editor(List.of(new EditorState.Entry(id, Optional.empty())), 0))
                     .toList(),
-                Codecs.INT.decode(fields.get("selection"), ops)
+                fields.get("selection").asNumber().intValue()
             );
             case "split" -> new EditorState.Split(
-                decode(fields.get("left"), ops),
-                decode(fields.get("right"), ops),
-                ORIENTATION.decode(fields.get("orientation"), ops),
-                Codecs.DOUBLE.decode(fields.get("proportion"), ops)
+                decode(fields.get("left")),
+                decode(fields.get("right")),
+                ORIENTATION.decode(fields.get("orientation")),
+                fields.get("proportion").asNumber().doubleValue()
             );
             default -> throw new IllegalArgumentException("Unknown EditorState type: " + type);
         };
