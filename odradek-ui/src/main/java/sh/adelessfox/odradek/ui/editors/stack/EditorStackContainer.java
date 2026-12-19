@@ -4,6 +4,7 @@ import sh.adelessfox.odradek.ui.components.Splitter;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.Optional;
 
 /**
@@ -110,6 +111,28 @@ public final class EditorStackContainer extends JComponent {
             throw new IllegalStateException("Container is not a leaf");
         }
         return stack;
+    }
+
+    EditorStackPath pathTo(EditorStack stack) {
+        var steps = new ArrayList<EditorStackPath.Split>();
+        var child = stack.getContainer();
+        while (child != this) {
+            var parent = child.getParentContainer();
+            steps.add(parent.getLeftContainer() == child ? EditorStackPath.Split.FIRST : EditorStackPath.Split.SECOND);
+            child = parent;
+        }
+        return new EditorStackPath(steps.reversed());
+    }
+
+    Optional<EditorStack> resolve(EditorStackPath path) {
+        var container = this;
+        for (var split : path.splits()) {
+            if (!container.isSplit()) {
+                return Optional.empty();
+            }
+            container = split == EditorStackPath.Split.FIRST ? container.getLeftContainer() : container.getRightContainer();
+        }
+        return container.isLeaf() ? Optional.of(container.getEditorStack()) : Optional.empty();
     }
 
     public EditorStackContainer getLeftContainer() {

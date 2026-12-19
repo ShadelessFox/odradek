@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import sh.adelessfox.odradek.app.ui.component.main.MainPresenter;
 import sh.adelessfox.odradek.app.ui.component.main.MainView;
+import sh.adelessfox.odradek.app.ui.component.onboarding.OnboardingDialog;
 import sh.adelessfox.odradek.app.ui.settings.ApplicationSettings;
 import sh.adelessfox.odradek.app.ui.tools.bookmarks.data.BookmarkDataKeys;
 import sh.adelessfox.odradek.app.ui.tools.bookmarks.data.BookmarkRepository;
@@ -16,6 +17,7 @@ import sh.adelessfox.odradek.serialization.json.JsonOps;
 import sh.adelessfox.odradek.settings.SettingsManager;
 import sh.adelessfox.odradek.ui.data.DataKeys;
 import sh.adelessfox.odradek.ui.editors.stack.EditorStackManager;
+import sh.adelessfox.odradek.ui.tools.ToolContainer;
 
 import javax.swing.*;
 import java.io.IOException;
@@ -54,11 +56,12 @@ public final class Application {
         var bookmarks = new BookmarkRepository(settings, events);
         var context = createContext(params, game, settings, events, bookmarks);
         var editors = new EditorStackManager(context, JsonOps.INSTANCE);
+        var tools = new ToolContainer(context);
         context.put(DataKeys.EDITOR_MANAGER, editors);
 
-        var view = new MainView(editors, events, context);
+        var view = new MainView(editors, tools, events);
         var presenter = new MainPresenter(editors, view, events, (DecimaGame) game);
-        var window = new MainWindow(params, presenter.getRoot(), context);
+        var window = new MainWindow(params, presenter.getRoot(), context, editors, tools);
         showWindow(window, settings, bookmarks, game);
     }
 
@@ -86,6 +89,11 @@ public final class Application {
     ) {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> shutdown(settings, bookmarks, game), "Odradek Shutdown"));
         window.onClosing(() -> save(settings));
+        window.onOpened(() -> {
+            if (OnboardingDialog.shouldShowOnStartup(settings)) {
+                OnboardingDialog.showGuide(JOptionPane.getRootFrame(), settings);
+            }
+        });
         window.show();
     }
 

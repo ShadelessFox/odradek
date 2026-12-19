@@ -5,6 +5,7 @@ import com.formdev.flatlaf.ui.FlatLineBorder;
 import com.formdev.flatlaf.util.UIScale;
 import net.miginfocom.swing.MigLayout;
 import sh.adelessfox.odradek.data.DataContext;
+import sh.adelessfox.odradek.ui.Focusable;
 import sh.adelessfox.odradek.ui.components.FrameBackgroundPainter;
 import sh.adelessfox.odradek.ui.util.Fugue;
 
@@ -133,6 +134,28 @@ public final class ToolContainer extends JComponent implements ToolManager, Prop
         }
 
         updateButtons();
+    }
+
+    @Override
+    public Optional<String> findPanelId(Component component) {
+        for (ToolPanelState state : panelById.values()) {
+            if (state.open && SwingUtilities.isDescendingFrom(component, state.component)) {
+                return Optional.of(state.provider.id());
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public void focusPanel(String id) {
+        var state = panelById.get(id);
+        if (state != null && state.open) {
+            if (state.panel instanceof Focusable focusable) {
+                focusable.setFocus();
+            } else {
+                state.component.requestFocusInWindow();
+            }
+        }
     }
 
     @Override

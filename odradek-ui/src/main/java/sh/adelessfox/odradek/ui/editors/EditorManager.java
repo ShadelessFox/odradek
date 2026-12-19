@@ -3,8 +3,10 @@ package sh.adelessfox.odradek.ui.editors;
 import sh.adelessfox.odradek.serialization.CodecPayload;
 import sh.adelessfox.odradek.ui.editors.stack.EditorStack;
 import sh.adelessfox.odradek.ui.editors.stack.EditorStackContainer;
+import sh.adelessfox.odradek.ui.editors.stack.EditorStackPath;
 
 import javax.swing.*;
+import java.awt.*;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -65,6 +67,23 @@ public interface EditorManager {
     List<Editor> getEditors();
 
     List<Editor> getEditors(EditorStack stack);
+
+    /**
+     * Returns the path of the editor stack containing the component, if it has a selected editor.
+     *
+     * @param component component to search for
+     * @return path of the editor stack containing the component, or {@link Optional#empty() empty} if not found
+     *
+     */
+    Optional<EditorStackPath> findEditorPath(Component component);
+
+    /**
+     * Returns the selected editor in the stack addressed by this path.
+     *
+     * @param path path of the editor stack
+     * @return selected editor in the stack, or {@link Optional#empty() empty}
+     */
+    Optional<Editor> getEditor(EditorStackPath path);
 
     void closeEditor(Editor editor);
 }

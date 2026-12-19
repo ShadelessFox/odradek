@@ -226,6 +226,18 @@ public final class EditorStackManager implements EditorManager {
     }
 
     @Override
+    public Optional<EditorStackPath> findEditorPath(Component component) {
+        return findEditorStack(component)
+            .filter(stack -> stack.getSelectedIndex() >= 0)
+            .map(root::pathTo);
+    }
+
+    @Override
+    public Optional<Editor> getEditor(EditorStackPath path) {
+        return root.resolve(path).flatMap(EditorStack::getSelectedEditor);
+    }
+
+    @Override
     public void closeEditor(Editor editor) {
         findEditorHistory(e -> e == editor).ifPresent(history -> {
             var stack = history.getEditorStack();
@@ -279,23 +291,22 @@ public final class EditorStackManager implements EditorManager {
     }
 
     private EditorStack findActiveEditorStack() {
-        var focusManager = KeyboardFocusManager.getCurrentKeyboardFocusManager();
-        var focusOwner = focusManager.getPermanentFocusOwner();
-        if (focusOwner instanceof EditorStack stack) {
-            return stack;
-        }
-        var stack = (EditorStack) SwingUtilities.getAncestorOfClass(EditorStack.class, focusOwner);
-        if (stack != null) {
-            return stack;
-        }
-        return findEditorStack(root);
+        var focusOwner = KeyboardFocusManager.getCurrentKeyboardFocusManager().getPermanentFocusOwner();
+        return findEditorStack(focusOwner).orElseGet(() -> findFirstEditorStack(root));
     }
 
-    private EditorStack findEditorStack(EditorStackContainer container) {
+    private Optional<EditorStack> findEditorStack(Component component) {
+        var stack = component instanceof EditorStack editorStack
+            ? editorStack
+            : (EditorStack) SwingUtilities.getAncestorOfClass(EditorStack.class, component);
+        return Optional.ofNullable(stack).filter(s -> SwingUtilities.isDescendingFrom(s, root));
+    }
+
+    private EditorStack findFirstEditorStack(EditorStackContainer container) {
         if (container.isLeaf()) {
             return container.getEditorStack();
         } else {
-            return findEditorStack(container.getLeftContainer());
+            return findFirstEditorStack(container.getLeftContainer());
         }
     }
 

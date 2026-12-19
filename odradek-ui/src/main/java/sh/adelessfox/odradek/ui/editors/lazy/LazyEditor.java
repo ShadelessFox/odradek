@@ -39,7 +39,7 @@ public final class LazyEditor implements Editor {
     private final LoadingWorker worker;
     private final Timer timer;
 
-    private boolean focusRequested;
+    private JPanel host;
 
     private LazyEditor(LazyEditorInput input, EditorSite site) {
         this.input = input;
@@ -65,7 +65,7 @@ public final class LazyEditor implements Editor {
         // Fixes foreground color when changing themes
         label.updateUI();
 
-        JPanel host = new JPanel();
+        host = new JPanel();
         host.putClientProperty(FlatClientProperties.STYLE, "background: $Editor.background");
         host.setLayout(new GridBagLayout());
         host.add(panel);
@@ -84,13 +84,19 @@ public final class LazyEditor implements Editor {
 
     @Override
     public void setFocus() {
-        focusRequested = true;
-        button.requestFocusInWindow();
+        if (host == null) {
+            return;
+        }
+        if (button.isVisible()) {
+            button.requestFocusInWindow();
+        } else {
+            host.requestFocusInWindow();
+        }
     }
 
     @Override
     public boolean isFocused() {
-        return focusRequested;
+        return button.isFocusOwner() || host != null && host.isFocusOwner();
     }
 
     @Override
@@ -112,6 +118,7 @@ public final class LazyEditor implements Editor {
             }
         });
 
+        host.setFocusable(true);
         button.setVisible(false);
         worker.execute();
     }
