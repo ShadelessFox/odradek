@@ -123,25 +123,33 @@ public sealed interface Accessor {
         return floats;
     }
 
-    default Floats toFloatsNormalized() {
-        int count = count();
-        int componentCount = componentCount();
-        var view = asFloatView();
-        var floats = Floats.allocate(Math.multiplyExact(count, componentCount));
+    default Floats toFloatsUnitSum() {
+        return toFloatsNormalized(false);
+    }
 
-        for (int i = 0; i < count; i++) {
-            float sum = 0;
-            for (int j = 0; j < componentCount; j++) {
+    default Floats toFloatsUnitLength() {
+        return toFloatsNormalized(true);
+    }
+
+    private Floats toFloatsNormalized(boolean byLength) {
+        var view = asFloatView();
+        var floats = Floats.allocate(Math.multiplyExact(count(), componentCount()));
+        for (int i = 0; i < count(); i++) {
+            double sum = 0;
+            for (int j = 0; j < componentCount(); j++) {
                 float value = view.get(i, j);
-                floats.set(i * componentCount + j, value);
-                sum += value;
+                floats.set(i * componentCount() + j, value);
+                sum += byLength ? (double) value * value : value;
             }
-            for (int j = 0; j < componentCount; j++) {
-                int index = i * componentCount + j;
-                floats.set(index, floats.get(index) / sum);
+            double divisor = byLength ? Math.sqrt(sum) : sum;
+            if (divisor == 0) {
+                continue;
+            }
+            for (int j = 0; j < componentCount(); j++) {
+                int index = i * componentCount() + j;
+                floats.set(index, (float) (floats.get(index) / divisor));
             }
         }
-
         return floats;
     }
 

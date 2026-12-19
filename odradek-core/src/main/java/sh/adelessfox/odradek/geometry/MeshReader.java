@@ -87,8 +87,8 @@ public final class MeshReader {
         return new Mesh(
             indices.toInts(),
             positions.toFloats(),
-            Optional.ofNullable(normals).map(Accessor::toFloats),
-            Optional.ofNullable(tangents).map(Accessor::toFloats),
+            Optional.ofNullable(normals).map(Accessor::toFloatsUnitLength),
+            Optional.ofNullable(tangents).map(Accessor::toFloatsUnitLength),
             texCoords.stream().map(Accessor::toFloats).toList(),
             colors.stream().map(Accessor::toBytes).toList(),
             readWeights());
@@ -110,7 +110,7 @@ public final class MeshReader {
             if (weights.count() != bones.count()) {
                 throw new IllegalStateException("weights and bones must have the same count");
             }
-            values = weights.toFloatsNormalized();
+            values = weights.toFloatsUnitSum();
         } else {
             // Weights MAY be absent in case there's only one bone per vertex.
             if (bones.componentCount() != 1) {
