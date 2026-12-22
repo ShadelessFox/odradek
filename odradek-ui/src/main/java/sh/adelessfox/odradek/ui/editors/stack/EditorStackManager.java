@@ -134,8 +134,7 @@ public final class EditorStackManager implements EditorManager {
             return component;
         }).toList();
         var history = new EditorHistory(entries, state.selection());
-        int index = activation == Activation.NO ? stack.getTabCount() : stack.getSelectedIndex() + 1;
-        stack.insertEditor(history.current().editor.getInput(), history, index);
+        stack.insertEditor(history.current().editor.getInput(), history, activation);
         reveal(history, activation);
     }
 

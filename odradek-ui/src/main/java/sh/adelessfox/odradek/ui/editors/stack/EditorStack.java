@@ -4,6 +4,7 @@ import com.formdev.flatlaf.extras.components.FlatTabbedPane;
 import sh.adelessfox.odradek.ui.components.Splitter.Orientation;
 import sh.adelessfox.odradek.ui.editors.Editor;
 import sh.adelessfox.odradek.ui.editors.EditorInput;
+import sh.adelessfox.odradek.ui.editors.EditorManager.Activation;
 
 import javax.swing.*;
 import java.awt.event.MouseAdapter;
@@ -26,6 +27,7 @@ public final class EditorStack extends FlatTabbedPane {
 
     private final EditorStackManager manager;
     private EditorHistory lastEditor;
+    private boolean suppressActivation;
 
     EditorStack(EditorStackManager manager) {
         this.manager = manager;
@@ -38,6 +40,9 @@ public final class EditorStack extends FlatTabbedPane {
         setStyle("selectedBackground: @componentBackground");
 
         addChangeListener(_ -> {
+            if (suppressActivation) {
+                return;
+            }
             var newEditor = (EditorHistory) getSelectedComponent();
             if (lastEditor == newEditor) {
                 return;
@@ -88,8 +93,20 @@ public final class EditorStack extends FlatTabbedPane {
         return "EditorStackUI";
     }
 
-    void insertEditor(EditorInput input, EditorHistory component, int index) {
-        insertTab(input.getName(), null, component, input.getDescription(), index);
+    void insertEditor(EditorInput input, EditorHistory component, Activation activation) {
+        if (activation == Activation.NO && getTabCount() == 0) {
+            // Swing automatically selects the first tab. Clear that selection without activating it
+            suppressActivation = true;
+            try {
+                insertTab(input.getName(), null, component, input.getDescription(), 0);
+                setSelectedIndex(-1);
+            } finally {
+                suppressActivation = false;
+            }
+        } else {
+            int index = activation == Activation.NO ? getTabCount() : getSelectedIndex() + 1;
+            insertTab(input.getName(), null, component, input.getDescription(), index);
+        }
     }
 
     public boolean move(Editor sourceEditor, EditorStack targetStack) {
@@ -218,6 +235,7 @@ public final class EditorStack extends FlatTabbedPane {
 
     @Override
     public void removeTabAt(int index) {
+        boolean hadSelection = getSelectedIndex() >= 0;
         if (index > 0 && index == getSelectedIndex()) {
             // When closing the active tab, the default implementation removes that tab and
             // keeps the old selection index, effectively selecting the tab to the right.
@@ -226,5 +244,9 @@ public final class EditorStack extends FlatTabbedPane {
         }
 
         super.removeTabAt(index);
+        if (!hadSelection && getTabCount() == 0) {
+            // There is no selection change to trigger compaction.
+            getContainer().compact();
+        }
     }
 }
