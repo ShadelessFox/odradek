@@ -221,8 +221,8 @@ public sealed interface GraphStructure extends TreeStructure<GraphStructure> {
             super(graph);
 
             roots = graph.groups().stream()
-                .flatMap(group -> group.roots().stream()
-                    .map(root -> new Root(group, root)))
+                .flatMap(group -> group.rootIndices().stream()
+                    .mapToObj(root -> new Root(group, root)))
                 .toList();
         }
 
@@ -424,7 +424,7 @@ public sealed interface GraphStructure extends TreeStructure<GraphStructure> {
 
         @Override
         protected IntStream keys() {
-            return IntStream.range(0, group.roots().size());
+            return IntStream.range(0, group.rootIndices().length());
         }
 
         @Override
@@ -434,7 +434,7 @@ public sealed interface GraphStructure extends TreeStructure<GraphStructure> {
 
         @Override
         protected int index(int key) {
-            return group.roots().get(key);
+            return group.rootIndices().get(key);
         }
 
         @Override
@@ -449,7 +449,7 @@ public sealed interface GraphStructure extends TreeStructure<GraphStructure> {
 
         @Override
         public String toString() {
-            return "Roots (" + group.roots().size() + ")";
+            return "Roots (" + group.rootIndices().length() + ")";
         }
     }
 
@@ -559,7 +559,7 @@ public sealed interface GraphStructure extends TreeStructure<GraphStructure> {
         return switch (this) {
             case GroupDependencies(var _, var group) -> !group.subGroups().isEmpty();
             case GroupDependents(_, var group) -> !group.superGroups().isEmpty();
-            case GroupRoots roots -> !roots.group.roots().isEmpty();
+            case GroupRoots roots -> !roots.group.rootIndices().isEmpty();
             case GroupObject _ -> false;
             default -> true;
         };

@@ -62,7 +62,7 @@ public sealed interface Filter {
         @Override
         public FilterResult test(GraphStructure structure, Set<FilterOption> options) {
             return switch (structure) {
-                case GraphStructure.Group group -> FilterResult.of(!group.group().roots().isEmpty());
+                case GraphStructure.Group group -> FilterResult.of(!group.group().rootIndices().isEmpty());
                 default -> FilterResult.NOT_APPLICABLE;
             };
         }

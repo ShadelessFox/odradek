@@ -10,6 +10,7 @@ import sh.adelessfox.odradek.rtti.ClassTypeInfo;
 import sh.adelessfox.odradek.rtti.data.TypedObject;
 import sh.adelessfox.odradek.rtti.factory.TypeFactory;
 import wtf.reversed.toolbox.collect.Bytes;
+import wtf.reversed.toolbox.collect.Ints;
 import wtf.reversed.toolbox.hash.HashCode;
 import wtf.reversed.toolbox.io.BinaryReader;
 
@@ -218,20 +219,7 @@ public final class StreamingGraphImpl implements StreamingGraph {
         return value;
     }
 
-    private static final class GroupImpl implements StreamingGraph.Group {
-        private final StreamingGraphImpl graph;
-        private final DS2.StreamingGroupData inner;
-        private final List<Integer> roots;
-
-        private GroupImpl(StreamingGraphImpl graph, DS2.StreamingGroupData inner) {
-            this.graph = graph;
-            this.inner = inner;
-
-            roots = graph.resource.rootIndices().slice(inner.rootStart(), inner.rootCount()).stream()
-                .boxed()
-                .toList();
-        }
-
+    private record GroupImpl(StreamingGraphImpl graph, DS2.StreamingGroupData inner) implements Group {
         @Override
         public int id() {
             return inner.groupID();
@@ -243,18 +231,23 @@ public final class StreamingGraphImpl implements StreamingGraph {
         }
 
         @Override
-        public List<? extends StreamingGraph.Group> subGroups() {
+        public List<? extends Group> subGroups() {
             return graph.subGroups.subList(inner.subGroupStart(), inner.subGroupStart() + inner.subGroupCount());
         }
 
         @Override
-        public List<? extends StreamingGraph.Group> superGroups() {
+        public List<? extends Group> superGroups() {
             return graph.superGroups.getOrDefault(this, List.of());
         }
 
         @Override
-        public List<Integer> roots() {
-            return roots;
+        public Ints rootIndices() {
+            return graph.resource.rootIndices().slice(inner.rootStart(), inner.rootCount());
+        }
+
+        @Override
+        public List<? extends TypedObject> rootUuids() {
+            return graph.resource.rootUUIDs().subList(inner.rootStart(), inner.rootStart() + inner.rootCount());
         }
 
         @Override
@@ -263,18 +256,23 @@ public final class StreamingGraphImpl implements StreamingGraph {
         }
 
         @Override
-        public List<StreamingGraph.Span> spans() {
+        public List<Span> spans() {
             return graph.spans.subList(inner.spanStart(), inner.spanStart() + inner.spanCount());
         }
 
         @Override
-        public List<StreamingGraph.Locator> locators() {
+        public List<Locator> locators() {
             return graph.locators.subList(inner.locatorStart(), inner.locatorStart() + inner.locatorCount());
         }
 
         @Override
-        public Iterator<StreamingGraph.Link> links() {
+        public Iterator<Link> links() {
             return graph.links(inner.linkStart());
+        }
+
+        @Override
+        public TypedObject resource() {
+            return inner;
         }
     }
 }

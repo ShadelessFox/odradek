@@ -188,10 +188,11 @@ public final class StreamingObjectReader extends HFWTypeReader {
         var pointerType = info.pointerType();
         if (pointerType.equals("StreamingRef")) {
             if (linkGroup.isPresent()) {
-                // If linkGroup != -1, then it's the id of the group; it's an equivalent of doing graph.group(linkGroup)
-                return new StreamingRef<>(new ObjectId(linkGroup.orElseThrow(), linkIndex));
+                var group = graph.group(linkGroup.orElseThrow());
+                var uuid = (HFW.GGUUID) group.rootUuids().get(linkIndex);
+                var index = group.rootIndices().get(linkIndex);
+                return new StreamingRef<>(uuid, new ObjectId(group.id(), index));
             } else {
-                // No idea how to resolve it otherwise. Presumably points to a runtime singleton?
                 return null;
             }
         }

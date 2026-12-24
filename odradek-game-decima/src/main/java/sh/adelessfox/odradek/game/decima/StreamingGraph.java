@@ -2,6 +2,7 @@ package sh.adelessfox.odradek.game.decima;
 
 import sh.adelessfox.odradek.rtti.ClassTypeInfo;
 import sh.adelessfox.odradek.rtti.data.TypedObject;
+import wtf.reversed.toolbox.collect.Ints;
 import wtf.reversed.toolbox.hash.HashCode;
 
 import java.util.Iterator;
@@ -29,7 +30,10 @@ public interface StreamingGraph {
         List<? extends Group> superGroups();
 
         /** Indices of the root objects in this group. */
-        List<Integer> roots();
+        Ints rootIndices();
+
+        /** UUIDs of the root objects in this group. */
+        List<? extends TypedObject> rootUuids();
 
         List<ClassTypeInfo> types();
 
@@ -38,6 +42,9 @@ public interface StreamingGraph {
         List<Locator> locators();
 
         Iterator<StreamingGraph.Link> links();
+
+        /** Returns the game-specific resource object that represents this streaming group. */
+        TypedObject resource();
     }
 
     List<ClassTypeInfo> types();
