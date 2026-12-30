@@ -22,6 +22,12 @@ import java.util.*;
 public final class StreamingObjectReader extends HFWTypeReader {
     private static final Logger log = LoggerFactory.getLogger(StreamingObjectReader.class);
 
+    // HFW branch prioritizes patch spans first
+    private static final Comparator<StreamingGraph.Span> SPAN_READ_ORDER = Comparator
+        .comparing(StreamingGraph.Span::isPatch, Comparator.reverseOrder())
+        .thenComparingInt(StreamingGraph.Span::fileIndex)
+        .thenComparingInt(StreamingGraph.Span::offset);
+
     private final StreamingGraphStorage storage;
     private final StreamingGraph graph;
     private final TypeFactory factory;
@@ -116,8 +122,9 @@ public final class StreamingObjectReader extends HFWTypeReader {
         streamingLinks = group.links();
         streamingLocators = group.locators().iterator();
 
+        var spans = group.spans().stream().sorted(SPAN_READ_ORDER).toList();
         int index = 0;
-        for (StreamingGraph.Span span : group.spans()) {
+        for (StreamingGraph.Span span : spans) {
             var reader = BinaryReader.wrap(readSpan(span));
             while (reader.remaining() > 0) {
                 var object = objects.get(index++);

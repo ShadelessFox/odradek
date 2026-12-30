@@ -4,19 +4,34 @@ import sh.adelessfox.odradek.rtti.ClassTypeInfo;
 import sh.adelessfox.odradek.rtti.data.TypedObject;
 import wtf.reversed.toolbox.collect.Ints;
 import wtf.reversed.toolbox.hash.HashCode;
+import wtf.reversed.toolbox.util.Check;
 
 import java.util.Iterator;
 import java.util.List;
 import java.util.OptionalInt;
 
 public interface StreamingGraph {
-    record Span(int fileIndex, int offset, int length) {
+    record Span(int fileIndex, int offset, int length, boolean isPatch) {
+        public Span {
+            Check.nonNegative(offset, "offset");
+            Check.nonNegative(length, "length");
+        }
+
+        public long end() {
+            return Math.addExact(offset, length);
+        }
     }
 
     record Locator(int fileIndex, long offset) {
+        public Locator {
+            Check.nonNegative(offset, "offset");
+        }
     }
 
     record Link(OptionalInt group, int index) {
+        public Link {
+            Check.nonNegative(index, "index");
+        }
     }
 
     interface Group {

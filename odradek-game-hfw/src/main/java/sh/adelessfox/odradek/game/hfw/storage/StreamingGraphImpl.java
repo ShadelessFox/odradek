@@ -115,7 +115,7 @@ public final class StreamingGraphImpl implements StreamingGraph {
 
     private static List<StreamingGraph.Span> computeSpans(HFW.StreamingGraphResource graph) {
         return graph.spanTable().stream()
-            .map(span -> new StreamingGraph.Span(span.fileIndexAndIsPatch() & 0x7fffffff, span.offset(), span.length()))
+            .map(span -> new StreamingGraph.Span(span.fileIndex(), span.offset(), span.length(), span.isPatch()))
             .toList();
     }
 
