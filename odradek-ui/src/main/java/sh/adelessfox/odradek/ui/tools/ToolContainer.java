@@ -72,8 +72,8 @@ public final class ToolContainer extends JComponent implements ToolManager, Prop
 
     @Override
     public void openPanel(String id, boolean focus) {
-        var state = findPanel(id);
-        if (state.open) {
+        var state = findPanel(id).orElse(null);
+        if (state == null || state.open) {
             return;
         }
 
@@ -94,8 +94,8 @@ public final class ToolContainer extends JComponent implements ToolManager, Prop
 
     @Override
     public void closePanel(String id) {
-        var state = findPanel(id);
-        if (!state.open) {
+        var state = findPanel(id).orElse(null);
+        if (state == null || !state.open) {
             return;
         }
 
@@ -108,8 +108,8 @@ public final class ToolContainer extends JComponent implements ToolManager, Prop
 
     @Override
     public void movePanel(String id, ToolPanel.Placement placement, int index) {
-        var state = findPanel(id);
-        if (state.placement.equals(placement)) {
+        var state = findPanel(id).orElse(null);
+        if (state == null || state.placement.equals(placement)) {
             return;
         }
 
@@ -277,7 +277,10 @@ public final class ToolContainer extends JComponent implements ToolManager, Prop
     }
 
     private void togglePanel(String id) {
-        ToolPanelState state = findPanel(id);
+        ToolPanelState state = findPanel(id).orElse(null);
+        if (state == null) {
+            return;
+        }
         if (state.open) {
             closePanel(id);
         } else {
@@ -295,12 +298,8 @@ public final class ToolContainer extends JComponent implements ToolManager, Prop
         }
     }
 
-    private ToolPanelState findPanel(String id) {
-        var state = panelById.get(id);
-        if (state == null) {
-            throw new IllegalArgumentException("No tool panel with ID '" + id + "' is registered");
-        }
-        return state;
+    private Optional<ToolPanelState> findPanel(String id) {
+        return Optional.ofNullable(panelById.get(id));
     }
 
     private void updateButtons() {
@@ -424,11 +423,15 @@ public final class ToolContainer extends JComponent implements ToolManager, Prop
     }
 
     private boolean isPanelSelected(ToolPanel.Provider provider) {
-        return findPanel(provider.id()).open;
+        return findPanel(provider.id()).filter(x -> x.open).isPresent();
     }
 
     private boolean isPanelFocused(ToolPanel.Provider provider) {
-        var component = findPanel(provider.id()).component;
+        var panel = findPanel(provider.id()).orElse(null);
+        if (panel == null) {
+            return false;
+        }
+        var component = panel.component;
         if (component == null) {
             return false;
         }
