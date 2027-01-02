@@ -4,17 +4,13 @@ import sh.adelessfox.odradek.app.ui.tools.bookmarks.data.BookmarkKey;
 import sh.adelessfox.odradek.app.ui.tools.bookmarks.data.BookmarkRepository;
 import sh.adelessfox.odradek.app.ui.tools.bookmarks.data.FolderId;
 import sh.adelessfox.odradek.ui.components.tree.StructuredTree;
-import sh.adelessfox.odradek.ui.components.tree.TreeItem;
-import sh.adelessfox.odradek.ui.data.DataKeys;
-import sh.adelessfox.odradek.util.Gatherers;
 
 import javax.swing.*;
-import javax.swing.tree.TreePath;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
 import java.awt.datatransfer.UnsupportedFlavorException;
 import java.io.IOException;
-import java.util.Collection;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -36,91 +32,89 @@ final class BookmarkTransferHandler extends TransferHandler {
 
     @Override
     protected Transferable createTransferable(JComponent c) {
-        return new Payload(selectedBookmarks(), selectedFolders());
+        var paths = tree.getSelectionPaths();
+        if (paths == null) {
+            return null;
+        }
+
+        var keys = new ArrayList<BookmarkKey>();
+        var folders = new ArrayList<FolderId>();
+
+        for (var path : paths) {
+            switch (tree.getLastPathComponent(path)) {
+                case BookmarkStructure.Bookmark bookmark -> keys.add(bookmark.key());
+                case BookmarkStructure.Folder folder -> folders.add(folder.id());
+            }
+        }
+
+        return new Payload(keys, folders);
     }
 
     @Override
     public boolean canImport(TransferSupport support) {
-        if (!support.isDataFlavorSupported(FLAVOR)) {
-            return false;
-        }
-        var data = getData(support);
-        var target = findDropFolder(support).orElse(null);
-        if (target == null) {
-            return false;
-        }
-        for (FolderId folder : data.folders()) {
-            if (bookmarks.isDescendant(folder, target)) {
-                return false;
-            }
-        }
-        for (BookmarkKey bookmark : data.bookmarks()) {
-            if (bookmarks.getParent(bookmark).equals(target)) {
-                return false;
-            }
-        }
-        return true;
+        return findDrop(support).isPresent();
     }
 
     @Override
     public boolean importData(TransferSupport support) {
-        if (!canImport(support)) {
+        var drop = findDrop(support).orElse(null);
+        if (drop == null) {
             return false;
         }
-        var data = getData(support);
-        var target = findDropFolder(support).orElse(null);
-        if (target != null) {
-            data.bookmarks().forEach(id -> bookmarks.move(id, target));
-            data.folders().forEach(id -> bookmarks.moveFolder(id, target));
-            return true;
-        }
-        return false;
+
+        drop.bookmarks().forEach(key -> bookmarks.move(key, drop.target()));
+        drop.folders().forEach(id -> bookmarks.moveFolder(id, drop.target()));
+        return true;
     }
 
-    private static Payload getData(TransferSupport support) {
-        try {
-            return (Payload) support.getTransferable().getTransferData(FLAVOR);
-        } catch (UnsupportedFlavorException | IOException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private Optional<FolderId> findDropFolder(TransferSupport support) {
-        TreePath path;
-        if (support.isDrop()) {
-            path = ((JTree.DropLocation) support.getDropLocation()).getPath();
-        } else {
-            path = tree.getSelectionPath();
-        }
-        if (path == null) {
+    private Optional<Drop> findDrop(TransferSupport support) {
+        if (!support.isDataFlavorSupported(FLAVOR)) {
             return Optional.empty();
         }
-        for (int i = path.getPathCount() - 1; i >= 0; i--) {
-            var component = path.getPathComponent(i);
-            if (component instanceof TreeItem<?> item) {
-                component = item.getValue();
+
+        var target = findDropFolder(support);
+        if (target == null) {
+            return Optional.empty();
+        }
+
+        Payload data;
+        try {
+            data = (Payload) support.getTransferable().getTransferData(FLAVOR);
+        } catch (UnsupportedFlavorException | IOException e) {
+            return Optional.empty();
+        }
+
+        var folders = new ArrayList<FolderId>();
+        for (var folder : data.folders()) {
+            if (bookmarks.isDescendant(folder, target)) {
+                return Optional.empty();
             }
-            if (component instanceof BookmarkStructure.Folder folder) {
-                return Optional.of(folder.id());
+            if (!bookmarks.getParent(folder).orElseThrow().equals(target)) {
+                folders.add(folder);
             }
         }
-        return Optional.empty();
+
+        var keys = data.bookmarks().stream()
+            .filter(key -> !bookmarks.getParent(key).equals(target))
+            .toList();
+        if (keys.isEmpty() && folders.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(new Drop(target, keys, folders));
     }
 
-    private List<BookmarkKey> selectedBookmarks() {
-        return tree.getDataContext().get(DataKeys.SELECTION_LIST).stream()
-            .flatMap(Collection::stream)
-            .gather(Gatherers.instanceOf(BookmarkStructure.Bookmark.class))
-            .map(BookmarkStructure.Bookmark::key)
-            .toList();
+    private FolderId findDropFolder(TransferSupport support) {
+        var path = support.isDrop()
+            ? ((JTree.DropLocation) support.getDropLocation()).getPath()
+            : tree.getSelectionPath();
+        return switch (tree.getLastPathComponent(path)) {
+            case BookmarkStructure.Folder folder -> folder.id();
+            case BookmarkStructure.Bookmark bookmark -> bookmarks.getParent(bookmark.key());
+            case null -> null;
+        };
     }
 
-    private List<FolderId> selectedFolders() {
-        return tree.getDataContext().get(DataKeys.SELECTION_LIST).stream()
-            .flatMap(Collection::stream)
-            .gather(Gatherers.instanceOf(BookmarkStructure.Folder.class))
-            .map(BookmarkStructure.Folder::id)
-            .toList();
+    private record Drop(FolderId target, List<BookmarkKey> bookmarks, List<FolderId> folders) {
     }
 
     private record Payload(List<BookmarkKey> bookmarks, List<FolderId> folders) implements Transferable {

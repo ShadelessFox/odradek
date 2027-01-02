@@ -73,13 +73,12 @@ public final class BookmarkRepository implements AutoCloseable {
     }
 
     /**
-     * Creates a new bookmark to the repository if it doesn't exist already.
-     * <p>
-     * Whether a bookmark exists or not is determined by its {@link Bookmark#key()}.
+     * Creates a bookmark. Keys are unique across all folders.
      *
      * @param parentFolderId id of the folder to add the bookmark to
-     * @param key       an object id to add bookmark for
+     * @param key            object or group to bookmark
      * @param name           name of the bookmark
+     * @throws IllegalArgumentException if the folder does not exist or the key is already bookmarked
      */
     public synchronized void create(FolderId parentFolderId, BookmarkKey key, String name) {
         if (!folders.containsKey(parentFolderId)) {
@@ -267,7 +266,9 @@ public final class BookmarkRepository implements AutoCloseable {
             throw new IllegalArgumentException("Cannot move folder " + folderId + " into its descendant " + newParentFolderId);
         }
         var oldParentFolder = Objects.requireNonNull(folderToParent.put(folderId, newParentFolderId));
-        eventBus.publish(new BookmarkEvent.FolderMoved(folder, oldParentFolder, newParentFolderId));
+        if (!oldParentFolder.equals(newParentFolderId)) {
+            eventBus.publish(new BookmarkEvent.FolderMoved(folder, oldParentFolder, newParentFolderId));
+        }
     }
 
     /**
@@ -292,11 +293,11 @@ public final class BookmarkRepository implements AutoCloseable {
     }
 
     /**
-     * Checks if a folder is a descendant of another folder.
+     * Checks if a folder is the same as or a descendant of another folder.
      *
      * @param folderId            id of the folder to check
      * @param potentialDescendant id of the potential descendant folder
-     * @return {@code true} if the folder is a descendant of the other folder, {@code false} otherwise
+     * @return whether the potential descendant is in the subtree rooted at {@code folderId}
      */
     public synchronized boolean isDescendant(FolderId folderId, FolderId potentialDescendant) {
         var current = potentialDescendant;
