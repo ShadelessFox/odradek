@@ -94,7 +94,7 @@ public class TitledTree<T extends TreeStructure<T>> extends StructuredTree<T> {
                 bounds,
                 insets,
                 text,
-                textOffset(path.getLastPathComponent(), row, expanded)));
+                text.isEmpty() ? 0 : textOffset(path.getLastPathComponent(), row, expanded)));
 
             super.paintRow(
                 g,
@@ -248,7 +248,7 @@ public class TitledTree<T extends TreeStructure<T>> extends StructuredTree<T> {
                 if (bounds != null) {
                     var title = titleText(new TreePath(value));
                     bounds.height = Math.max(bounds.height, UIScale.scale(rowHeight)) + titleHeight(title);
-                    title.ifPresent(s -> bounds.width = Math.max(
+                    title.filter(s -> !s.isEmpty()).ifPresent(s -> bounds.width = Math.max(
                         bounds.width,
                         textOffset(value, row, expanded) + getFontMetrics(titleFont()).stringWidth(s) + UIScale.scale(8)));
                 }
